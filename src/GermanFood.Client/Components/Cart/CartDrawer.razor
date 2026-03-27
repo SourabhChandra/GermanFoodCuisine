@@ -1,0 +1,400 @@
+@*
+ * CartDrawer.razor
+ * Bootstrap 5 Offcanvas slide-in cart panel.
+ * Shows per-item quantity steppers, subtotals, coupon code input,
+ * estimated delivery and a styled checkout footer.
+ * Switches to an order-confirmation view on checkout.
+ *@
+
+@using GermanFood.Client.Services.ApiClients
+@using GermanFood.Shared.DTOs
+@using GermanFood.Shared.Enums
+@inject CartService CartService
+@inject CouponApiClient CouponApiClient
+
+<div class="offcanvas offcanvas-end" tabindex="-1" id="cartDrawer" aria-labelledby="cartDrawerLabel"
+     style="width:420px;max-width:100vw;">
+
+    <!-- ══ Header ══ -->
+    <div class="offcanvas-header text-white"
+         style="background:linear-gradient(135deg,#1a1a2e 0%,#16213e 100%);">
+        <div class="d-flex align-items-center gap-2">
+            <div class="bg-warning rounded-circle d-flex align-items-center justify-content-center"
+                 style="width:36px;height:36px;">
+                <i class="bi bi-cart3 text-dark fs-6"></i>
+            </div>
+            <div>
+                <h5 class="offcanvas-title mb-0 fw-bold" id="cartDrawerLabel">Your Order</h5>
+                @if (CartService.TotalItemCount > 0)
+                {
+                    <small class="text-warning">@CartService.TotalItemCount @(CartService.TotalItemCount == 1 ? "item" : "items") in cart</small>
+                }
+            </div>
+        </div>
+        <button type="button" class="btn-close btn-close-white"
+                data-bs-dismiss="offcanvas" aria-label="Close cart"></button>
+    </div>
+
+    <div class="offcanvas-body d-flex flex-column p-0" style="background:#f8f9fa;">
+
+        @if (_orderPlaced)
+        {
+            <!-- ══ Order Confirmation Screen ══ -->
+            <div class="flex-grow-1 d-flex flex-column align-items-center justify-content-center text-center p-4">
+                <div class="bg-success rounded-circle d-flex align-items-center justify-content-center mb-3 animate-pop"
+                     style="width:80px;height:80px;">
+                    <i class="bi bi-check-lg text-white" style="font-size:2.5rem;"></i>
+                </div>
+                <h4 class="fw-bold text-success mb-1">Order Placed!</h4>
+                <p class="text-muted mb-1">Thank you for your order 🍻</p>
+                <p class="text-muted small mb-4">Estimated delivery: <strong>@_confirmedEstMin–@_confirmedEstMax minutes</strong></p>
+                <div class="bg-white rounded-3 shadow-sm p-3 w-100 mb-4" style="border-left:4px solid #198754;">
+                    <div class="d-flex justify-content-between small text-muted mb-1">
+                        <span>Subtotal</span>
+                        <span class="fw-bold text-dark">€@_confirmedSubtotal.ToString("F2")</span>
+                    </div>
+                    @if (_confirmedDiscount > 0)
+                    {
+                        <div class="d-flex justify-content-between small text-muted mb-1">
+                            <span><i class="bi bi-tag-fill me-1 text-warning"></i>Coupon (@_confirmedCouponCode)</span>
+                            <span class="fw-bold text-danger">−€@_confirmedDiscount.ToString("F2")</span>
+                        </div>
+                    }
+                    <div class="d-flex justify-content-between small text-muted mb-1">
+                        <span>Order Total</span>
+                        <span class="fw-bold text-dark">€@_confirmedTotal.ToString("F2")</span>
+                    </div>
+                    <div class="d-flex justify-content-between small text-muted">
+                        <span>Payment</span>
+                        <span class="fw-semibold text-success">Pay on Delivery</span>
+                    </div>
+                </div>
+                <button class="btn btn-warning fw-semibold w-100" type="button"
+                        data-bs-dismiss="offcanvas" @onclick="ResetOrder">
+                    <i class="bi bi-house me-2"></i>Back to Menu
+                </button>
+            </div>
+        }
+        else if (!CartService.Items.Any())
+        {
+            <!-- ══ Empty Cart State ══ -->
+            <div class="flex-grow-1 d-flex flex-column align-items-center justify-content-center text-center p-4">
+                <div class="bg-light rounded-circle d-flex align-items-center justify-content-center mb-3"
+                     style="width:80px;height:80px;">
+                    <i class="bi bi-cart-x text-muted" style="font-size:2rem;"></i>
+                </div>
+                <p class="fw-semibold text-dark mb-1">Your cart is empty</p>
+                <small class="text-muted mb-4">Add some delicious German dishes!</small>
+                <a href="/menu" class="btn btn-warning btn-sm px-4" data-bs-dismiss="offcanvas">
+                    <i class="bi bi-journal-text me-1"></i>Browse Menu
+                </a>
+            </div>
+        }
+        else
+        {
+            <!-- ══ Cart Items ══ -->
+            <div class="flex-grow-1 overflow-auto">
+                <div class="px-3 pt-3 pb-1">
+                    <small class="text-uppercase text-muted fw-semibold" style="letter-spacing:.05em;font-size:.7rem;">
+                        Order Items
+                    </small>
+                </div>
+                @foreach (var item in CartService.Items)
+                {
+                    <CartItemComponent Item="item"
+                                       OnRemove="RemoveItemAsync"
+                                       OnQuantityChange="UpdateQuantityAsync" />
+                }
+
+                <!-- Clear all link -->
+                <div class="text-center py-2">
+                    <button class="btn btn-link btn-sm text-danger text-decoration-none" type="button"
+                            @onclick="ClearCartAsync">
+                        <i class="bi bi-trash me-1"></i>Clear all items
+                    </button>
+                </div>
+            </div>
+
+            <!-- ══ Order Summary Footer ══ -->
+            <div class="p-3 bg-white border-top shadow-sm">
+
+                <!-- ── Coupon Code Input ── -->
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold text-muted mb-1">
+                        <i class="bi bi-tag me-1"></i>Coupon Code
+                    </label>
+                    @if (_appliedCoupon is not null)
+                    {
+                        <!-- Applied state -->
+                        <div class="d-flex align-items-center gap-2 rounded-2 px-2 py-2"
+                             style="background:#f0fdf4;border:1.5px solid #198754;">
+                            <i class="bi bi-check-circle-fill text-success"></i>
+                            <div class="flex-grow-1">
+                                <span class="fw-semibold text-success small">@_appliedCoupon.Code</span>
+                                <small class="d-block text-muted" style="font-size:.68rem;">
+                                    −€@_discountAmount.ToString("F2") off (@_appliedCoupon.DiscountPercent%@(_appliedCoupon.AllowedCategory != CouponCategory.All ? $" on {_appliedCoupon.AllowedCategory}" : ""))
+                                </small>
+                            </div>
+                            <button class="btn btn-sm btn-outline-danger py-0 px-2" type="button"
+                                    style="font-size:.7rem;" @onclick="RemoveCoupon">Remove</button>
+                        </div>
+                    }
+                    else
+                    {
+                        <!-- Input state -->
+                        <div class="input-group input-group-sm">
+                            <input type="text" class="form-control @(_couponError is not null ? "is-invalid" : "")"
+                                   placeholder="Enter coupon code…"
+                                   @bind="_couponInput"
+                                   @bind:event="oninput"
+                                   @onkeydown="OnCouponKeyDown"
+                                   style="font-family:monospace;letter-spacing:.06em;text-transform:uppercase;" />
+                            <button class="btn fw-semibold" type="button"
+                                    style="background:#f7931e;color:#fff;border:none;"
+                                    @onclick="ApplyCouponAsync"
+                                    disabled="@(_isValidatingCoupon || string.IsNullOrWhiteSpace(_couponInput))">
+                                @if (_isValidatingCoupon)
+                                {
+                                    <span class="spinner-border spinner-border-sm" role="status"></span>
+                                }
+                                else
+                                {
+                                    <span>Apply</span>
+                                }
+                            </button>
+                        </div>
+                        @if (_couponError is not null)
+                        {
+                            <div class="text-danger small mt-1">
+                                <i class="bi bi-exclamation-circle me-1"></i>@_couponError
+                            </div>
+                        }
+                    }
+                </div>
+
+                <!-- Price breakdown -->
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between small text-muted mb-1">
+                        <span>Subtotal (@CartService.TotalItemCount @(CartService.TotalItemCount == 1 ? "item" : "items"))</span>
+                        <span>€@CartService.TotalPrice.ToString("F2")</span>
+                    </div>
+                    @if (_appliedCoupon is not null && _discountAmount > 0)
+                    {
+                        <div class="d-flex justify-content-between small text-muted mb-1">
+                            <span><i class="bi bi-tag-fill me-1 text-warning"></i>Coupon (@_appliedCoupon.Code)</span>
+                            <span class="fw-semibold text-danger">−€@_discountAmount.ToString("F2")</span>
+                        </div>
+                    }
+                    <div class="d-flex justify-content-between small text-muted mb-1">
+                        <span><i class="bi bi-bicycle me-1"></i>Delivery</span>
+                        <span class="text-success fw-semibold">FREE</span>
+                    </div>
+                    @{
+                        var est = CartService.EstimatedDeliveryRange;
+                        var estColor = est.Label == "Fast" ? "#198754" : est.Label == "Busy" ? "#dc3545" : "#f7931e";
+                        var estIcon  = est.Label == "Fast" ? "bi-lightning-charge-fill" : est.Label == "Busy" ? "bi-hourglass-split" : "bi-clock";
+                    }
+                    <div class="d-flex justify-content-between align-items-center small mb-2">
+                        <span><i class="bi @estIcon me-1"></i>Est. delivery</span>
+                        <span class="fw-semibold" style="color:@estColor;">@est.Min–@est.Max min</span>
+                    </div>
+                    <!-- Visual time bar -->
+                    <div class="rounded-2 px-2 py-1 mb-1"
+                         style="background:#f4f1ec;border-left:3px solid @estColor;">
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div class="d-flex align-items-center gap-1">
+                                <span style="font-size:.95rem;">@(est.Label == "Fast" ? "⚡" : est.Label == "Busy" ? "⏳" : "🕒")</span>
+                                <small class="fw-semibold" style="color:@estColor;font-size:.72rem;">@est.Label</small>
+                            </div>
+                            <small class="text-muted" style="font-size:.68rem;">
+                                @(est.Label == "Fast" ? "Kitchen is quick!" : est.Label == "Busy" ? "Large order — worth the wait!" : "On its way soon")
+                            </small>
+                        </div>
+                    </div>
+                    <hr class="my-1" />
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="fw-bold">Total</span>
+                        @{
+                            var finalTotal = _appliedCoupon is not null
+                                ? Math.Max(0, CartService.TotalPrice - _discountAmount)
+                                : CartService.TotalPrice;
+                        }
+                        <span class="fs-5 fw-bold text-success">€@finalTotal.ToString("F2")</span>
+                    </div>
+                </div>
+
+                <!-- Payment note -->
+                <div class="d-flex align-items-center gap-2 bg-light rounded-2 px-3 py-2 mb-3 small text-muted">
+                    <i class="bi bi-cash-coin text-success fs-5"></i>
+                    <span>Pay on delivery — no card required</span>
+                </div>
+
+                <!-- Checkout button -->
+                @{
+                    var checkoutTotal = _appliedCoupon is not null
+                        ? Math.Max(0, CartService.TotalPrice - _discountAmount)
+                        : CartService.TotalPrice;
+                }
+                <button class="btn btn-success w-100 fw-semibold py-2" type="button"
+                        @onclick="PlaceOrderAsync"
+                        aria-label="Place your order">
+                    <i class="bi bi-bag-check me-2"></i>Place Order &nbsp;€@checkoutTotal.ToString("F2")
+                </button>
+            </div>
+        }
+    </div>
+</div>
+
+<style>
+    .animate-pop {
+        animation: pop .4s cubic-bezier(.36,.07,.19,.97);
+    }
+    @@keyframes pop {
+        0%   { transform: scale(0.4); opacity: 0; }
+        70%  { transform: scale(1.15); }
+        100% { transform: scale(1);   opacity: 1; }
+    }
+</style>
+
+@code {
+    // ── Order confirmation state ──────────────────────────────────────────────
+    private bool _orderPlaced;
+    private decimal _confirmedSubtotal;
+    private decimal _confirmedDiscount;
+    private string _confirmedCouponCode = string.Empty;
+    private decimal _confirmedTotal;
+    private int _confirmedEstMin;
+    private int _confirmedEstMax;
+
+    // ── Coupon state ─────────────────────────────────────────────────────────
+    private string _couponInput = string.Empty;
+    private bool _isValidatingCoupon;
+    private string? _couponError;
+    private CouponCodeDto? _appliedCoupon;
+    private decimal _discountAmount;
+
+    protected override void OnInitialized()
+    {
+        CartService.OnCartChanged += OnCartChanged;
+    }
+
+    private void OnCartChanged()
+    {
+        // Recalculate discount when cart changes (items added/removed)
+        if (_appliedCoupon is not null)
+            RecalculateDiscount();
+        StateHasChanged();
+    }
+
+    private void RecalculateDiscount()
+    {
+        if (_appliedCoupon is null) { _discountAmount = 0; return; }
+
+        decimal qualifying = _appliedCoupon.AllowedCategory == CouponCategory.All
+            ? CartService.TotalPrice
+            : CartService.Items
+                .Where(i => i.Category.ToString() == _appliedCoupon.AllowedCategory.ToString())
+                .Sum(i => i.LineTotal);
+
+        _discountAmount = Math.Round(qualifying * _appliedCoupon.DiscountPercent / 100m, 2);
+    }
+
+    private async Task ApplyCouponAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_couponInput)) return;
+
+        _isValidatingCoupon = true;
+        _couponError = null;
+        StateHasChanged();
+
+        try
+        {
+            // Build category totals for server-side validation
+            var categoryTotals = CartService.Items
+                .GroupBy(i => i.Category.ToString())
+                .ToDictionary(g => g.Key, g => g.Sum(i => i.LineTotal));
+
+            var request = new CouponValidationRequest
+            {
+                Code           = _couponInput.Trim().ToUpperInvariant(),
+                CartTotal      = CartService.TotalPrice,
+                CategoryTotals = categoryTotals
+            };
+
+            var result = await CouponApiClient.ValidateCouponAsync(request);
+
+            if (result is null || !result.IsValid)
+            {
+                _couponError = result?.Message ?? "Unable to validate coupon. Please try again.";
+            }
+            else
+            {
+                _appliedCoupon  = result.Coupon;
+                _discountAmount = result.DiscountAmount;
+                _couponInput    = string.Empty;
+                _couponError    = null;
+            }
+        }
+        catch
+        {
+            _couponError = "Could not reach the server. Please try again.";
+        }
+        finally
+        {
+            _isValidatingCoupon = false;
+            StateHasChanged();
+        }
+    }
+
+    private void RemoveCoupon()
+    {
+        _appliedCoupon  = null;
+        _discountAmount = 0;
+        _couponInput    = string.Empty;
+        _couponError    = null;
+    }
+
+    private async Task OnCouponKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") await ApplyCouponAsync();
+    }
+
+    private async Task RemoveItemAsync(string dishId)
+        => await CartService.RemoveItemAsync(dishId);
+
+    private async Task UpdateQuantityAsync((string dishId, int qty) args)
+        => await CartService.UpdateQuantityAsync(args.dishId, args.qty);
+
+    private async Task ClearCartAsync()
+    {
+        await CartService.ClearCartAsync();
+        RemoveCoupon();
+    }
+
+    /// <summary>Saves the total and estimate, clears the cart, shows confirmation screen.</summary>
+    private async Task PlaceOrderAsync()
+    {
+        _confirmedSubtotal    = CartService.TotalPrice;
+        _confirmedDiscount    = _discountAmount;
+        _confirmedCouponCode  = _appliedCoupon?.Code ?? string.Empty;
+        _confirmedTotal       = Math.Max(0, _confirmedSubtotal - _confirmedDiscount);
+
+        var est = CartService.EstimatedDeliveryRange;
+        _confirmedEstMin = est.Min;
+        _confirmedEstMax = est.Max;
+
+        await CartService.ClearCartAsync();
+        RemoveCoupon();
+        _orderPlaced = true;
+    }
+
+    private void ResetOrder()
+    {
+        _orderPlaced = false;
+    }
+
+    public void Dispose()
+    {
+        CartService.OnCartChanged -= OnCartChanged;
+    }
+}

@@ -1,0 +1,6 @@
+@GermanFood.Api_HostAddress = http://localhost:5147
+
+GET {{GermanFood.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

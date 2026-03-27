@@ -1,0 +1,194 @@
+@*
+ * DishDetailModal.razor — dynamic redesign with full-bleed image hero,
+ * gradient footer and pill-based info tags.
+ *@
+
+@inject CartService CartService
+
+<div class="modal fade" id="dishDetailModal" tabindex="-1"
+     aria-labelledby="dishDetailModalLabel" aria-hidden="true" role="dialog">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable modal-dialog-centered">
+        <div class="modal-content border-0 overflow-hidden" style="border-radius:20px;">
+
+            @if (Dish is not null)
+            {
+                <!-- Full-bleed hero image -->
+                <div class="position-relative" style="height:260px;overflow:hidden;">
+                    <img src="@Dish.ImageUrl" alt="@Dish.Name"
+                         style="width:100%;height:100%;object-fit:cover;"
+                         onerror="this.src='https://via.placeholder.com/800x260?text=Dish+Image'" />
+                    <!-- Dark gradient overlay -->
+                    <div style="position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.75) 0%,transparent 50%);"></div>
+                    <!-- Close button top-right -->
+                    <button type="button"
+                            class="btn-close btn-close-white position-absolute"
+                            style="top:14px;right:16px;"
+                            data-bs-dismiss="modal" aria-label="Close"></button>
+                    <!-- Title over image -->
+                    <div class="position-absolute bottom-0 start-0 p-4">
+                        <h4 class="text-white fw-black mb-0" id="dishDetailModalLabel">@Dish.Name</h4>
+                        @if (!string.IsNullOrEmpty(Dish.NameGerman))
+                        {
+                            <small class="text-warning fst-italic">@Dish.NameGerman</small>
+                        }
+                    </div>
+                    <!-- Category badge -->
+                    <span class="position-absolute top-0 start-0 m-3 badge rounded-pill @CategoryBadgeClass"
+                          style="font-size:.72rem;">
+                        @CategoryEmoji @Dish.CategoryDisplay
+                    </span>
+                </div>
+
+                <!-- Body -->
+                <div class="modal-body p-4">
+                    <!-- Info pills row -->
+                    <div class="d-flex flex-wrap gap-2 mb-4">
+                        @if (Dish.PrepTimeMinutes > 0)
+                        {
+                            <span class="badge rounded-pill bg-dark text-white px-3 py-2">
+                                <i class="bi bi-clock me-1"></i>@Dish.PrepTimeMinutes min
+                            </span>
+                        }
+                        @if (Dish.Calories > 0)
+                        {
+                            <span class="badge rounded-pill bg-dark text-white px-3 py-2">
+                                <i class="bi bi-fire me-1 text-warning"></i>@Dish.Calories kcal
+                            </span>
+                        }
+                        <span class="badge rounded-pill bg-dark text-white px-3 py-2">
+                            <i class="bi bi-star-fill text-warning me-1"></i>@Dish.Rating.ToString("F1") (@Dish.ReviewCount reviews)
+                        </span>
+                        @if (!Dish.IsAvailable)
+                        {
+                            <span class="badge rounded-pill bg-danger px-3 py-2">Unavailable</span>
+                        }
+                    </div>
+
+                    <!-- Description -->
+                    <p class="text-muted lh-lg mb-4">@Dish.Description</p>
+
+                    <!-- Ingredients -->
+                    @if (Dish.Ingredients.Any())
+                    {
+                        <div class="mb-4">
+                            <h6 class="fw-black mb-2" style="color:#1a1a2e;">
+                                <i class="bi bi-list-check me-2 text-warning"></i>Ingredients
+                            </h6>
+                            <div class="d-flex flex-wrap gap-1">
+                                @foreach (var ing in Dish.Ingredients)
+                                {
+                                    <span class="badge rounded-pill px-3 py-2"
+                                          style="background:#f4f1ec;color:#1a1a2e;font-weight:600;font-size:.75rem;">
+                                        @ing
+                                    </span>
+                                }
+                            </div>
+                        </div>
+                    }
+
+                    <!-- Allergens -->
+                    @if (Dish.Allergens.Any())
+                    {
+                        <div class="mb-2">
+                            <h6 class="fw-black mb-2" style="color:#1a1a2e;">
+                                <i class="bi bi-exclamation-triangle-fill me-2 text-danger"></i>Allergens
+                            </h6>
+                            <div class="d-flex flex-wrap gap-1">
+                                @foreach (var allergen in Dish.Allergens)
+                                {
+                                    <span class="badge rounded-pill bg-danger bg-opacity-10 text-danger border border-danger-subtle px-3 py-2"
+                                          style="font-size:.75rem;">@allergen</span>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <!-- Footer: price + cart actions -->
+                <div class="modal-footer p-0" style="border-top:none;">
+                    <div class="w-100 d-flex align-items-center justify-content-between px-4 py-3"
+                         style="background:linear-gradient(90deg,#1a1a2e,#16213e);">
+                        <div>
+                            <div class="text-white-50" style="font-size:.75rem;">Price per item</div>
+                            <div class="text-warning fw-black fs-4">€@Dish.Price.ToString("F2")</div>
+                        </div>
+                        <div class="d-flex gap-2 align-items-center">
+                            <button type="button" class="btn btn-outline-light rounded-pill px-3"
+                                    data-bs-dismiss="modal">Close</button>
+                            @{ var qty = CartService.Items.FirstOrDefault(i => i.DishId == Dish.Id)?.Quantity ?? 0; }
+                            @if (qty == 0)
+                            {
+                                <button type="button"
+                                        class="btn btn-warning fw-bold rounded-pill px-4"
+                                        disabled="@(!Dish.IsAvailable)"
+                                        @onclick="AddToCart"
+                                        data-bs-dismiss="modal">
+                                    <i class="bi bi-cart-plus me-1"></i>Add to Cart
+                                </button>
+                            }
+                            else
+                            {
+                                <div class="d-flex align-items-center rounded-pill overflow-hidden border border-warning"
+                                     style="height:38px;">
+                                    <button class="btn btn-warning px-3 py-0 rounded-0 border-0 h-100"
+                                            type="button" @onclick="Decrement">
+                                        <i class="bi bi-dash fw-bold"></i>
+                                    </button>
+                                    <span class="px-3 fw-black bg-white text-dark d-flex align-items-center h-100"
+                                          style="min-width:36px;justify-content:center;">@qty</span>
+                                    <button class="btn btn-warning px-3 py-0 rounded-0 border-0 h-100"
+                                            type="button" @onclick="AddToCart">
+                                        <i class="bi bi-plus fw-bold"></i>
+                                    </button>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="modal-body">
+                    <LoadingSpinner Message="Loading dish details..." />
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public DishDto? Dish { get; set; }
+
+    private string CategoryBadgeClass => Dish?.Category switch
+    {
+        DishCategory.Soups      => "bg-info text-dark",
+        DishCategory.MainCourse => "bg-warning text-dark",
+        DishCategory.Sweet      => "bg-danger",
+        DishCategory.Drinks     => "bg-primary",
+        _                       => "bg-secondary"
+    };
+
+    private string CategoryEmoji => Dish?.Category switch
+    {
+        DishCategory.Soups      => "🍲",
+        DishCategory.MainCourse => "🥩",
+        DishCategory.Sweet      => "🍰",
+        DishCategory.Drinks     => "🎺",
+        _                       => "🍽"
+    };
+
+    private async Task AddToCart()
+    {
+        if (Dish is null) return;
+        var model = new Dish { Id = Dish.Id, Name = Dish.Name, ImageUrl = Dish.ImageUrl, Price = Dish.Price, PrepTimeMinutes = Dish.PrepTimeMinutes };
+        await CartService.AddItemAsync(model);
+    }
+
+    private async Task Decrement()
+    {
+        if (Dish is null) return;
+        var qty = CartService.Items.FirstOrDefault(i => i.DishId == Dish.Id)?.Quantity ?? 0;
+        if (qty <= 1) await CartService.RemoveItemAsync(Dish.Id);
+        else await CartService.UpdateQuantityAsync(Dish.Id, qty - 1);
+    }
+}

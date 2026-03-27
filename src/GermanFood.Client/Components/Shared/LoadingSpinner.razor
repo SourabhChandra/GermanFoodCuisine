@@ -1,0 +1,18 @@
+@*
+ * LoadingSpinner.razor
+ * Reusable centered loading spinner shown while data is being fetched.
+ * Accepts an optional message parameter.
+ *@
+
+<div class="d-flex flex-column align-items-center justify-content-center py-5" role="status" aria-live="polite">
+    <div class="spinner-border text-warning mb-3" style="width:2.5rem;height:2.5rem;">
+        <span class="visually-hidden">@Message</span>
+    </div>
+    <p class="text-muted fw-semibold">@Message</p>
+</div>
+
+@code {
+    /// <summary>Text displayed below the spinner. Defaults to "Loading...".</summary>
+    [Parameter]
+    public string Message { get; set; } = "Loading...";
+}

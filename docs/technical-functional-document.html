@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Technical Functional Document — German Food Cuisine Website</title>
+  <style>
+    :root {
+      --navy:   #0d1b2a;
+      --navy2:  #162233;
+      --navy3:  #1e2f45;
+      --amber:  #ffc107;
+      --amber2: #e6a800;
+      --text:   #e2e8f0;
+      --muted:  #94a3b8;
+      --border: #2a3f5a;
+      --sidebar-w: 270px;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--navy);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      font-size: 15px;
+      line-height: 1.7;
+      display: flex;
+    }
+
+    /* ── SIDEBAR ── */
+    #sidebar {
+      width: var(--sidebar-w);
+      min-height: 100vh;
+      background: var(--navy2);
+      border-right: 1px solid var(--border);
+      position: fixed;
+      top: 0; left: 0;
+      overflow-y: auto;
+      padding-bottom: 2rem;
+      z-index: 100;
+    }
+    #sidebar .logo {
+      padding: 1.4rem 1.2rem 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+    #sidebar .logo span {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--amber);
+      display: block;
+    }
+    #sidebar .logo small {
+      color: var(--muted);
+      font-size: 0.75rem;
+    }
+    #sidebar nav ul { list-style: none; padding: 0.6rem 0; }
+    #sidebar nav ul li a {
+      display: block;
+      padding: 0.48rem 1.2rem;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.82rem;
+      border-left: 3px solid transparent;
+      transition: all .15s;
+    }
+    #sidebar nav ul li a:hover,
+    #sidebar nav ul li a.active {
+      color: var(--amber);
+      border-left-color: var(--amber);
+      background: rgba(255,193,7,.06);
+    }
+    #sidebar nav ul li.section-head {
+      padding: 0.9rem 1.2rem 0.25rem;
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: #4a6080;
+    }
+
+    /* ── MAIN ── */
+    #main {
+      margin-left: var(--sidebar-w);
+      flex: 1;
+      padding: 2rem 2.5rem 4rem;
+      max-width: 1100px;
+    }
+
+    /* ── HERO ── */
+    .hero {
+      background: linear-gradient(135deg, var(--navy3) 0%, #0a3356 100%);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 2.2rem 2rem;
+      margin-bottom: 2.5rem;
+    }
+    .hero h1 { font-size: 1.85rem; color: var(--amber); margin-bottom: .4rem; }
+    .hero p  { color: var(--muted); font-size: .95rem; }
+    .hero .meta { margin-top: 1rem; display: flex; flex-wrap: wrap; gap: .8rem; }
+    .hero .badge {
+      background: rgba(255,193,7,.12);
+      color: var(--amber);
+      border: 1px solid rgba(255,193,7,.3);
+      padding: .25rem .75rem;
+      border-radius: 20px;
+      font-size: .78rem;
+      font-weight: 600;
+    }
+
+    /* ── STAT CARDS ── */
+    .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px,1fr)); gap: 1rem; margin-bottom: 2.5rem; }
+    .stat-card {
+      background: var(--navy2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.1rem 1rem;
+      text-align: center;
+    }
+    .stat-card .num { font-size: 2rem; font-weight: 800; color: var(--amber); line-height: 1; }
+    .stat-card .lbl { font-size: .75rem; color: var(--muted); margin-top: .3rem; }
+
+    /* ── SECTION ── */
+    .section { margin-bottom: 3rem; }
+    .section-header {
+      display: flex; align-items: center; gap: .7rem;
+      border-bottom: 2px solid var(--amber);
+      padding-bottom: .5rem;
+      margin-bottom: 1.4rem;
+    }
+    .section-num {
+      background: var(--amber);
+      color: var(--navy);
+      font-size: .72rem;
+      font-weight: 800;
+      width: 26px; height: 26px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .section-header h2 { font-size: 1.2rem; color: var(--amber); }
+
+    h3 { color: #93c5fd; margin: 1.4rem 0 .6rem; font-size: 1rem; }
+    p  { margin-bottom: .8rem; color: #cbd5e1; }
+
+    /* ── TABLE ── */
+    .tbl-wrap { overflow-x: auto; margin-bottom: 1.2rem; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .85rem;
+    }
+    thead th {
+      background: var(--navy3);
+      color: var(--amber);
+      padding: .65rem 1rem;
+      text-align: left;
+      border-bottom: 2px solid var(--amber);
+      font-size: .8rem;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      white-space: nowrap;
+    }
+    tbody tr { border-bottom: 1px solid var(--border); transition: background .12s; }
+    tbody tr:hover { background: rgba(255,193,7,.04); }
+    td { padding: .55rem 1rem; color: #cbd5e1; vertical-align: top; }
+    td:first-child { color: #93c5fd; font-weight: 600; }
+    .method {
+      display: inline-block;
+      padding: .18rem .55rem;
+      border-radius: 4px;
+      font-size: .72rem;
+      font-weight: 700;
+      font-family: monospace;
+    }
+    .get    { background: #064e3b; color: #34d399; }
+    .post   { background: #1e3a5f; color: #60a5fa; }
+    .put    { background: #451a03; color: #fb923c; }
+    .delete { background: #4c0519; color: #f87171; }
+
+    /* ── CODE ── */
+    pre {
+      background: #0a1628;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--amber);
+      border-radius: 8px;
+      padding: 1.1rem 1.3rem;
+      overflow-x: auto;
+      font-size: .82rem;
+      line-height: 1.6;
+      margin-bottom: 1.2rem;
+    }
+    code { font-family: 'Cascadia Code', 'Fira Code', Consolas, monospace; color: #bae6fd; }
+
+    /* ── ARCH DIAGRAM ── */
+    .arch {
+      display: flex; flex-direction: column; align-items: center;
+      gap: .6rem;
+      background: var(--navy2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .arch-row { display: flex; gap: .8rem; flex-wrap: wrap; justify-content: center; }
+    .arch-box {
+      background: var(--navy3);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: .65rem 1.2rem;
+      font-size: .82rem;
+      color: var(--text);
+      text-align: center;
+      min-width: 130px;
+    }
+    .arch-box.amber { border-color: var(--amber); color: var(--amber); }
+    .arch-box.blue  { border-color: #60a5fa; color: #93c5fd; }
+    .arch-box.green { border-color: #34d399; color: #6ee7b7; }
+    .arch-arrow { color: var(--muted); font-size: .9rem; }
+
+    /* ── INFO CARDS ── */
+    .card-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(260px,1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+    .info-card {
+      background: var(--navy2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.1rem 1.2rem;
+    }
+    .info-card h4 { color: var(--amber); font-size: .88rem; margin-bottom: .5rem; }
+    .info-card p  { color: var(--muted); font-size: .82rem; margin: 0; }
+    .info-card ul { color: var(--muted); font-size: .82rem; padding-left: 1.2rem; }
+    .info-card ul li { margin-bottom: .2rem; }
+
+    /* ── CALLOUT ── */
+    .callout {
+      background: rgba(255,193,7,.07);
+      border-left: 4px solid var(--amber);
+      border-radius: 0 8px 8px 0;
+      padding: .9rem 1.1rem;
+      margin-bottom: 1.2rem;
+      font-size: .88rem;
+      color: #fde68a;
+    }
+
+    /* ── TAG ── */
+    .tag {
+      display: inline-block;
+      background: rgba(147,197,253,.1);
+      color: #93c5fd;
+      border: 1px solid rgba(147,197,253,.25);
+      padding: .15rem .55rem;
+      border-radius: 12px;
+      font-size: .74rem;
+      margin: .15rem;
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      margin-top: 3rem;
+      border-top: 1px solid var(--border);
+      padding-top: 1.2rem;
+      color: var(--muted);
+      font-size: .78rem;
+    }
+
+    @media(max-width:768px){
+      #sidebar { display: none; }
+      #main { margin-left: 0; padding: 1rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════ SIDEBAR ══════════════ -->
+<aside id="sidebar">
+  <div class="logo">
+    <span>🍺 GermanFood</span>
+    <small>Technical Functional Document</small>
+  </div>
+  <nav>
+    <ul>
+      <li class="section-head">Overview</li>
+      <li><a href="#s1">1. Executive Summary</a></li>
+      <li><a href="#s2">2. Technology Stack</a></li>
+      <li><a href="#s3">3. Solution Architecture</a></li>
+
+      <li class="section-head">Functional</li>
+      <li><a href="#s4">4. Functional Modules</a></li>
+      <li><a href="#s5">5. API Endpoints</a></li>
+      <li><a href="#s6">6. Data Architecture</a></li>
+
+      <li class="section-head">Implementation</li>
+      <li><a href="#s7">7. Backend Services</a></li>
+      <li><a href="#s8">8. Frontend Services</a></li>
+      <li><a href="#s9">9. Delivery Estimation</a></li>
+      <li><a href="#s10">10. Coupon System</a></li>
+
+      <li class="section-head">Quality &amp; Ops</li>
+      <li><a href="#s11">11. Cross-Cutting Concerns</a></li>
+      <li><a href="#s12">12. Testing Strategy</a></li>
+      <li><a href="#s13">13. Configuration</a></li>
+      <li><a href="#s14">14. Quick Start</a></li>
+      <li><a href="#s15">15. Known Limitations</a></li>
+    </ul>
+  </nav>
+</aside>
+
+<!-- ══════════════════════════════════════════ MAIN ══════════════════ -->
+<main id="main">
+
+  <!-- HERO -->
+  <div class="hero">
+    <h1>🍺 German Food Cuisine Website</h1>
+    <p>Technical &amp; Functional Document — Full-Stack Blazor WebAssembly + ASP.NET Core + Azure Cosmos DB</p>
+    <div class="meta">
+      <span class="badge">Version 1.0</span>
+      <span class="badge">March 2026</span>
+      <span class="badge">.NET 8</span>
+      <span class="badge">Blazor WASM</span>
+      <span class="badge">Cosmos DB Emulator</span>
+      <span class="badge">Bootstrap 5.3</span>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats">
+    <div class="stat-card"><div class="num">5</div><div class="lbl">Projects in Solution</div></div>
+    <div class="stat-card"><div class="num">18</div><div class="lbl">Dishes Seeded</div></div>
+    <div class="stat-card"><div class="num">17</div><div class="lbl">API Endpoints</div></div>
+    <div class="stat-card"><div class="num">99</div><div class="lbl">Unit / UI Tests</div></div>
+    <div class="stat-card"><div class="num">4</div><div class="lbl">Main Pages</div></div>
+    <div class="stat-card"><div class="num">5</div><div class="lbl">Coupon Codes</div></div>
+  </div>
+
+  <!-- ─────────────────── S1 EXECUTIVE SUMMARY ─────────────────── -->
+  <div class="section" id="s1">
+    <div class="section-header"><div class="section-num">1</div><h2>Executive Summary</h2></div>
+    <p>The <strong>German Food Cuisine Website</strong> is a modern, full-stack food-ordering web application centred on authentic German cuisine. It allows customers to browse a rich menu of 18 dishes grouped by category, add items to a live shopping cart, apply discount coupon codes, and track an estimated delivery time — all without a page reload.</p>
+    <p>The project was built as a learning &amp; demonstration platform showcasing enterprise-grade patterns: clean architecture, repository / service layers, Cosmos DB NoSQL persistence, CI-ready build pipeline, and comprehensive automated testing.</p>
+
+    <div class="card-grid">
+      <div class="info-card">
+        <h4>🎯 Primary Goals</h4>
+        <ul>
+          <li>Authentic German food catalogue</li>
+          <li>Real-time cart with coupon discounts</li>
+          <li>Dynamic delivery time estimation</li>
+          <li>Hot Deals / Promotions section</li>
+          <li>Store locator with map links</li>
+          <li>Customer feedback &amp; ratings</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h4>👥 Target Users</h4>
+        <ul>
+          <li>End customers ordering German food online</li>
+          <li>Developers learning Blazor WASM + API patterns</li>
+          <li>Assessors evaluating full-stack .NET skills</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h4>🏗️ Architecture Pattern</h4>
+        <ul>
+          <li>Clean / Layered Architecture</li>
+          <li>Repository + Service + Controller</li>
+          <li>Shared DTOs across API &amp; Client</li>
+          <li>Cosmos DB single-container multi-type</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─────────────────── S2 TECHNOLOGY STACK ─────────────────── -->
+  <div class="section" id="s2">
+    <div class="section-header"><div class="section-num">2</div><h2>Technology Stack</h2></div>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Layer</th><th>Technology</th><th>Version</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td>Runtime</td><td>Microsoft .NET</td><td>8.0</td><td>Base platform for all projects</td></tr>
+          <tr><td>Frontend</td><td>Blazor WebAssembly</td><td>.NET 8</td><td>SPA running in browser via WebAssembly</td></tr>
+          <tr><td>Backend</td><td>ASP.NET Core Web API</td><td>.NET 8</td><td>RESTful HTTP API server</td></tr>
+          <tr><td>Database</td><td>Azure Cosmos DB Emulator</td><td>Latest</td><td>NoSQL document database (local dev)</td></tr>
+          <tr><td>Cosmos SDK</td><td>Microsoft.Azure.Cosmos</td><td>3.x</td><td>Cosmos DB .NET client</td></tr>
+          <tr><td>UI Framework</td><td>Bootstrap</td><td>5.3.3</td><td>Responsive CSS grid + components</td></tr>
+          <tr><td>Icons</td><td>Bootstrap Icons</td><td>1.11.3</td><td>SVG icon set</td></tr>
+          <tr><td>Testing (API)</td><td>xUnit + Moq + FluentAssertions</td><td>Latest</td><td>Service &amp; controller unit tests</td></tr>
+          <tr><td>Testing (UI)</td><td>bUnit</td><td>1.36.0</td><td>Blazor component unit tests</td></tr>
+          <tr><td>Serialization</td><td>Newtonsoft.Json</td><td>13.x</td><td>Cosmos DB JSON mapping</td></tr>
+          <tr><td>HTTP Client</td><td>System.Net.Http.HttpClient</td><td>.NET 8</td><td>API calls from Blazor WASM</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Solution Structure</h3>
+    <pre><code>GermanFood/
+├── src/
+│   ├── GermanFood.Api/          ← ASP.NET Core Web API (port 7001)
+│   ├── GermanFood.Client/       ← Blazor WASM SPA (port 7200)
+│   ├── GermanFood.Shared/       ← Models, DTOs, Enums shared by API &amp; Client
+│   └── GermanFood.Tests/        ← xUnit + bUnit tests
+├── docs/
+│   ├── ARCHITECTURE.md
+│   ├── HLD.md / LLD.md / DATABASE.md
+│   ├── README.md
+│   ├── manual-test-cases.csv
+│   ├── copilot-usage-log.md
+│   └── technical-functional-document.html  ← this file
+└── GermanFood.sln</code></pre>
+  </div>
+
+  <!-- ─────────────────── S3 ARCHITECTURE ─────────────────── -->
+  <div class="section" id="s3">
+    <div class="section-header"><div class="section-num">3</div><h2>Solution Architecture</h2></div>
+
+    <h3>C4 Context Diagram (simplified)</h3>
+    <div class="arch">
+      <div class="arch-row">
+        <div class="arch-box amber">👤 Browser User</div>
+      </div>
+      <div class="arch-arrow">⬇ HTTPS</div>
+      <div class="arch-row">
+        <div class="arch-box amber">Blazor WASM<br/><small>:7200</small></div>
+      </div>
+      <div class="arch-arrow">⬇ REST / JSON (HTTPS)</div>
+      <div class="arch-row">
+        <div class="arch-box blue">ASP.NET Core API<br/><small>:7001</small></div>
+      </div>
+      <div class="arch-arrow">⬇ Cosmos DB SDK</div>
+      <div class="arch-row">
+        <div class="arch-box green">Azure Cosmos DB Emulator<br/><small>:8081 · GermanFoodDb</small></div>
+      </div>
+    </div>
+
+    <h3>Deployment Topology</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Component</th><th>URL</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td>Blazor Client</td><td>https://localhost:7200</td><td>Browser-hosted SPA, served as static files</td></tr>
+          <tr><td>Web API</td><td>https://localhost:7001</td><td>REST API, Swagger UI at /swagger</td></tr>
+          <tr><td>Cosmos Emulator</td><td>https://localhost:8081</td><td>Data Explorer at /_explorer/index.html</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Layer Responsibilities</h3>
+    <div class="card-grid">
+      <div class="info-card">
+        <h4>GermanFood.Shared</h4>
+        <ul>
+          <li>Models: Dish, DealItem, Store, Feedback, CouponCode, CartItem</li>
+          <li>DTOs: *Dto classes, validation requests/results</li>
+          <li>Enums: DishCategory, CouponCategory</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h4>GermanFood.Api</h4>
+        <ul>
+          <li>Controllers: Dishes, Deals, Stores, Feedback, Coupons</li>
+          <li>Services: Dish, Deal, Store, Feedback, Coupon</li>
+          <li>Data: CosmosDbContext, DatabaseSeeder</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h4>GermanFood.Client</h4>
+        <ul>
+          <li>Pages: Index, Menu, Cart, Feedback</li>
+          <li>Components: DealCard, CartDrawer, DishCard, FeedbackForm</li>
+          <li>Services: CartService, API Clients</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─────────────────── S4 FUNCTIONAL MODULES ─────────────────── -->
+  <div class="section" id="s4">
+    <div class="section-header"><div class="section-num">4</div><h2>Functional Modules</h2></div>
+
+    <h3>4.1 Landing Page</h3>
+    <p>The homepage introduces the brand with a hero section featuring animated text, a CTA button to the menu, and quick-stat chips (dishes, stores, customers, years). Below the hero is the <strong>Hot Deals</strong> carousel that lists active promotional offers. Each deal card may display a linked coupon code (see §10).</p>
+
+    <h3>4.2 Menu Page</h3>
+    <p>Displays all 18 dishes in a responsive card grid. A sticky category filter bar allows users to filter by: <strong>Soups, Main Course, Sweet, Drinks</strong>. Each dish card shows an emoji icon, name, description, price, and a category badge. The <em>Add to Cart</em> button triggers the cart drawer.</p>
+
+    <h3>4.3 Shopping Cart (CartDrawer)</h3>
+    <ul style="color:#cbd5e1; padding-left:1.4rem; margin-bottom:.8rem;">
+      <li>Slide-in offcanvas drawer (Bootstrap 5 Offcanvas + JS interop)</li>
+      <li>Shows item list with quantity +/− controls and per-item subtotal</li>
+      <li>Coupon Code input — validates via <code>POST /api/coupons/validate</code></li>
+      <li>Price breakdown: Subtotal → Delivery Fee → Discount → <strong>Total</strong></li>
+      <li>Place Order → confirmation screen with order summary</li>
+    </ul>
+
+    <h3>4.4 Feedback Page</h3>
+    <p>Customers submit a star rating (1–5), name, comment, and optional dish selection. Feedback is stored in Cosmos DB and displayed as cards with formatted timestamps.</p>
+
+    <h3>4.5 Store Locator</h3>
+    <p>Lists physical store locations fetched from API. Each card shows address, phone, hours, and an <em>Open Map</em> link that opens Google Maps in a new tab.</p>
+  </div>
+
+  <!-- ─────────────────── S5 API ENDPOINTS ─────────────────── -->
+  <div class="section" id="s5">
+    <div class="section-header"><div class="section-num">5</div><h2>API Endpoints</h2></div>
+
+    <h3>Dishes Controller — <code>/api/dishes</code></h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Method</th><th>Route</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><span class="method get">GET</span></td><td>/api/dishes</td><td>All dishes</td></tr>
+          <tr><td><span class="method get">GET</span></td><td>/api/dishes/{id}</td><td>Single dish by ID</td></tr>
+          <tr><td><span class="method get">GET</span></td><td>/api/dishes/category/{cat}</td><td>Dishes filtered by DishCategory enum</td></tr>
+          <tr><td><span class="method post">POST</span></td><td>/api/dishes</td><td>Create a new dish</td></tr>
+          <tr><td><span class="method put">PUT</span></td><td>/api/dishes/{id}</td><td>Update existing dish</td></tr>
+          <tr><td><span class="method delete">DEL</span></td><td>/api/dishes/{id}</td><td>Delete a dish</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Deals Controller — <code>/api/deals</code></h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Method</th><th>Route</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><span class="method get">GET</span></td><td>/api/deals</td><td>All active deals</td></tr>
+          <tr><td><span class="method get">GET</span></td><td>/api/deals/{id}</td><td>Single deal by ID</td></tr>
+          <tr><td><span class="method post">POST</span></td><td>/api/deals</td><td>Create a deal</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Stores Controller — <code>/api/stores</code></h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Method</th><th>Route</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><span class="method get">GET</span></td><td>/api/stores</td><td>All stores</td></tr>
+          <tr><td><span class="method get">GET</span></td><td>/api/stores/{id}</td><td>Store by ID</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Feedback Controller — <code>/api/feedback</code></h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Method</th><th>Route</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><span class="method get">GET</span></td><td>/api/feedback</td><td>All feedback entries</td></tr>
+          <tr><td><span class="method post">POST</span></td><td>/api/feedback</td><td>Submit new feedback</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Coupons Controller — <code>/api/coupons</code></h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Method</th><th>Route</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><span class="method get">GET</span></td><td>/api/coupons</td><td>All active coupons</td></tr>
+          <tr><td><span class="method get">GET</span></td><td>/api/coupons/{id}</td><td>Coupon by ID</td></tr>
+          <tr><td><span class="method get">GET</span></td><td>/api/coupons/deal/{dealId}</td><td>Coupon linked to a specific deal</td></tr>
+          <tr><td><span class="method post">POST</span></td><td>/api/coupons/validate</td><td>Validate code + calculate discount</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ─────────────────── S6 DATA ARCHITECTURE ─────────────────── -->
+  <div class="section" id="s6">
+    <div class="section-header"><div class="section-num">6</div><h2>Data Architecture</h2></div>
+
+    <h3>Cosmos DB Configuration</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Setting</th><th>Value</th></tr></thead>
+        <tbody>
+          <tr><td>Endpoint</td><td>https://localhost:8081</td></tr>
+          <tr><td>Database</td><td>GermanFoodDb</td></tr>
+          <tr><td>Container</td><td>GermanFoodContainer</td></tr>
+          <tr><td>Partition Key</td><td>/partitionKey</td></tr>
+          <tr><td>Auth</td><td>Emulator key (AccountKey in appsettings)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Entity Type Discriminator</h3>
+    <p>All entity types share one Cosmos container. A <code>type</code> field acts as a discriminator for LINQ queries.</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Entity</th><th>type value</th><th>partitionKey</th><th>Count</th></tr></thead>
+        <tbody>
+          <tr><td>Dish</td><td>"dish"</td><td>"dish"</td><td>18</td></tr>
+          <tr><td>DealItem</td><td>"deal"</td><td>"deal"</td><td>3</td></tr>
+          <tr><td>Store</td><td>"store"</td><td>"store"</td><td>4</td></tr>
+          <tr><td>Feedback</td><td>"feedback"</td><td>"feedback"</td><td>Dynamic</td></tr>
+          <tr><td>CouponCode</td><td>"coupon"</td><td>"coupon"</td><td>5</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Sample CouponCode Document</h3>
+    <pre><code>{
+  "id": "coupon-1",
+  "type": "coupon",
+  "partitionKey": "coupon",
+  "code": "OKTOBERFEST25",
+  "title": "Oktoberfest Special",
+  "description": "25% off on all items during Oktoberfest season",
+  "discountPercent": 25,
+  "allowedCategory": 0,        // 0 = All
+  "validFrom": "2026-03-01T00:00:00Z",
+  "validUntil": "2026-03-24T23:59:59Z",
+  "minimumOrderAmount": 20.00,
+  "dealId": "deal-1",
+  "isActive": true,
+  "maxUsageCount": 100,
+  "badge": "🍺 Oktoberfest"
+}</code></pre>
+
+    <h3>Seeding Strategy</h3>
+    <p>The <code>DatabaseSeeder</code> runs on every API startup. It uses upsert semantics — items are always replaced with the latest seed data, ensuring the database is always in sync with the codebase regardless of prior state.</p>
+  </div>
+
+  <!-- ─────────────────── S7 BACKEND SERVICES ─────────────────── -->
+  <div class="section" id="s7">
+    <div class="section-header"><div class="section-num">7</div><h2>Backend Service Layer</h2></div>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Interface</th><th>Implementation</th><th>Responsibility</th></tr></thead>
+        <tbody>
+          <tr><td>IDishService</td><td>DishService</td><td>CRUD for dishes, filter by category</td></tr>
+          <tr><td>IDealService</td><td>DealService</td><td>Active deals, deal by ID</td></tr>
+          <tr><td>IStoreService</td><td>StoreService</td><td>Store listing and lookup</td></tr>
+          <tr><td>IFeedbackService</td><td>FeedbackService</td><td>Submit and retrieve customer feedback</td></tr>
+          <tr><td>ICouponService</td><td>CouponService</td><td>Coupon CRUD + validation logic</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>CouponService Validation Logic</h3>
+    <pre><code>ValidateCouponAsync(CouponValidationRequest):
+  1. Find coupon by Code (case-insensitive)
+  2. Check IsActive == true
+  3. Check ValidFrom &lt;= UtcNow &lt;= ValidUntil
+  4. Check OrderSubtotal &gt;= MinimumOrderAmount
+  5. If AllowedCategory == All → apply discount to full subtotal
+     Else → apply discount only to subtotal of matching-category items
+  6. Return CouponValidationResult { IsValid, DiscountAmount, DiscountPercent }</code></pre>
+
+    <h3>Dependency Injection Registration</h3>
+    <pre><code>builder.Services.AddScoped&lt;IDishService, DishService&gt;();
+builder.Services.AddScoped&lt;IDealService, DealService&gt;();
+builder.Services.AddScoped&lt;IStoreService, StoreService&gt;();
+builder.Services.AddScoped&lt;IFeedbackService, FeedbackService&gt;();
+builder.Services.AddScoped&lt;ICouponService, CouponService&gt;();</code></pre>
+  </div>
+
+  <!-- ─────────────────── S8 FRONTEND SERVICES ─────────────────── -->
+  <div class="section" id="s8">
+    <div class="section-header"><div class="section-num">8</div><h2>Frontend Service Layer</h2></div>
+
+    <h3>API Clients (HttpClient wrappers)</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Client Class</th><th>Base Route</th><th>Key Methods</th></tr></thead>
+        <tbody>
+          <tr><td>DishApiClient</td><td>/api/dishes</td><td>GetAllAsync, GetByCategoryAsync, GetByIdAsync</td></tr>
+          <tr><td>DealApiClient</td><td>/api/deals</td><td>GetAllAsync, GetByIdAsync</td></tr>
+          <tr><td>StoreApiClient</td><td>/api/stores</td><td>GetAllAsync, GetByIdAsync</td></tr>
+          <tr><td>FeedbackApiClient</td><td>/api/feedback</td><td>GetAllAsync, SubmitAsync</td></tr>
+          <tr><td>CouponApiClient</td><td>/api/coupons</td><td>GetActiveCouponsAsync, GetByDealIdAsync, ValidateCouponAsync</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>CartService</h3>
+    <p>In-memory cart state management using <code>List&lt;CartItem&gt;</code>. Exposes an <code>OnCartChanged</code> event that triggers UI re-render across all subscribed components. Key operations:</p>
+    <ul style="color:#cbd5e1; padding-left:1.4rem; margin-bottom:.8rem;">
+      <li><code>AddItemAsync(dish)</code> — adds or increments quantity; captures Category for coupon eligibility</li>
+      <li><code>RemoveItemAsync(id)</code> — removes item or decrements quantity</li>
+      <li><code>ClearCartAsync()</code> — empties cart after order placement</li>
+      <li><code>GetTotalAsync()</code> — returns subtotal (pre-discount)</li>
+    </ul>
+
+    <h3>JS Interop Helpers</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>JS Function</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td>window.openOffcanvas(id)</td><td>Opens Bootstrap Offcanvas (cart drawer) with retry logic</td></tr>
+          <tr><td>navigator.clipboard.writeText(text)</td><td>Copies coupon code to clipboard</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ─────────────────── S9 DELIVERY ESTIMATION ─────────────────── -->
+  <div class="section" id="s9">
+    <div class="section-header"><div class="section-num">9</div><h2>Dynamic Delivery Time Estimation</h2></div>
+    <p>When a user places an order, the system calculates an estimated delivery window based on the following factors:</p>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Factor</th><th>Logic</th></tr></thead>
+        <tbody>
+          <tr><td>Base time</td><td>30 minutes baseline</td></tr>
+          <tr><td>Item count</td><td>+2 min per item beyond the first</td></tr>
+          <tr><td>Order value</td><td>+5 min if subtotal &gt; €50</td></tr>
+          <tr><td>Time of day (peak)</td><td>+10 min if order placed 12:00–14:00 or 18:00–21:00</td></tr>
+          <tr><td>Displayed as</td><td>Range: estimated ± 5 minutes (e.g., "35–45 min")</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout">The delivery estimate is shown on the confirmation screen immediately after placing an order, providing instant feedback to the customer.</div>
+  </div>
+
+  <!-- ─────────────────── S10 COUPON SYSTEM ─────────────────── -->
+  <div class="section" id="s10">
+    <div class="section-header"><div class="section-num">10</div><h2>Coupon Code System</h2></div>
+
+    <h3>Seeded Coupon Codes</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Code</th><th>Discount</th><th>Category</th><th>Min Order</th><th>Linked Deal</th><th>Valid Until</th></tr></thead>
+        <tbody>
+          <tr><td>OKTOBERFEST25</td><td>25%</td><td>All</td><td>€20</td><td>deal-1</td><td>Mar 24, 2026</td></tr>
+          <tr><td>SUNDAY20</td><td>20%</td><td>All</td><td>€15</td><td>deal-2</td><td>Mar 24, 2026</td></tr>
+          <tr><td>DESSERTWEEK20</td><td>20%</td><td>Sweet</td><td>€10</td><td>deal-3</td><td>Mar 24, 2026</td></tr>
+          <tr><td>SOUPDAY10</td><td>10%</td><td>Soups</td><td>€8</td><td>—</td><td>Mar 24, 2026</td></tr>
+          <tr><td>BEERTIME15</td><td>15%</td><td>Drinks</td><td>€12</td><td>—</td><td>Mar 24, 2026</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>User Flow</h3>
+    <ol style="color:#cbd5e1; padding-left:1.4rem; margin-bottom:.8rem; line-height:2;">
+      <li>User sees a Deal Card on the landing page → a linked coupon code is displayed with a <strong>Copy</strong> button</li>
+      <li>User browses menu, adds items to cart</li>
+      <li>In Cart Drawer, user pastes the coupon code into the input field</li>
+      <li>Clicks <strong>Apply</strong> → <code>POST /api/coupons/validate</code> is called with code + subtotal + cart categories</li>
+      <li>API validates and returns discount amount</li>
+      <li>Cart shows: Subtotal, Discount (−€X), Delivery Fee, <strong>Total</strong></li>
+      <li>Place Order → confirmation shows breakdown including discount</li>
+    </ol>
+
+    <h3>CouponCode Model Properties</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td>Code</td><td>string</td><td>Unique alphanumeric code (e.g., OKTOBERFEST25)</td></tr>
+          <tr><td>Title</td><td>string</td><td>Display name shown on Deal Card</td></tr>
+          <tr><td>Description</td><td>string</td><td>Human-readable description</td></tr>
+          <tr><td>DiscountPercent</td><td>int</td><td>Percentage discount (1–100)</td></tr>
+          <tr><td>AllowedCategory</td><td>CouponCategory</td><td>All / Soups / MainCourse / Sweet / Drinks</td></tr>
+          <tr><td>ValidFrom</td><td>DateTime</td><td>Coupon activation date (UTC)</td></tr>
+          <tr><td>ValidUntil</td><td>DateTime</td><td>Coupon expiry date (UTC)</td></tr>
+          <tr><td>MinimumOrderAmount</td><td>decimal</td><td>Minimum subtotal required to apply</td></tr>
+          <tr><td>DealId</td><td>string?</td><td>Links coupon to a Hot Deal card (optional)</td></tr>
+          <tr><td>IsActive</td><td>bool</td><td>Global on/off switch</td></tr>
+          <tr><td>MaxUsageCount</td><td>int</td><td>Max number of times code can be used</td></tr>
+          <tr><td>Badge</td><td>string?</td><td>Emoji + label shown on Deal Card</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ─────────────────── S11 CROSS-CUTTING ─────────────────── -->
+  <div class="section" id="s11">
+    <div class="section-header"><div class="section-num">11</div><h2>Cross-Cutting Concerns</h2></div>
+
+    <h3>CORS Policy</h3>
+    <pre><code>builder.Services.AddCors(options =&gt; {
+    options.AddPolicy("AllowBlazorClient", policy =&gt;
+        policy.WithOrigins("https://localhost:7200")
+              .AllowAnyMethod()
+              .AllowAnyHeader());
+});</code></pre>
+
+    <h3>Error Handling</h3>
+    <ul style="color:#cbd5e1; padding-left:1.4rem; margin-bottom:.8rem;">
+      <li>API returns <code>404 Not Found</code> for missing resources, <code>400 Bad Request</code> for invalid coupon</li>
+      <li>Client-side API clients catch <code>HttpRequestException</code> and surface user-friendly messages</li>
+      <li>Cart drawer shows inline error messages for coupon validation failures</li>
+    </ul>
+
+    <h3>Non-Functional Requirements</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>NFR</th><th>Target</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>Responsiveness</td><td>Mobile-first, Bootstrap grid</td><td>✅</td></tr>
+          <tr><td>Performance</td><td>WASM cold start &lt; 3s on localhost</td><td>✅</td></tr>
+          <tr><td>Data seeding</td><td>Idempotent upsert on every start</td><td>✅</td></tr>
+          <tr><td>HTTPS</td><td>All communication over TLS</td><td>✅</td></tr>
+          <tr><td>Test coverage</td><td>99 unit + UI tests</td><td>✅</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ─────────────────── S12 TESTING ─────────────────── -->
+  <div class="section" id="s12">
+    <div class="section-header"><div class="section-num">12</div><h2>Testing Strategy</h2></div>
+
+    <div class="card-grid">
+      <div class="info-card">
+        <h4>🧪 API Unit Tests (xUnit)</h4>
+        <ul>
+          <li>DishService — CRUD, filter by category</li>
+          <li>CouponService — validation, expiry, category restriction</li>
+          <li>FeedbackService — submit and retrieve</li>
+          <li>DealService — active deals filter</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h4>🔬 Component Tests (bUnit)</h4>
+        <ul>
+          <li>DishCard — renders correct price and name</li>
+          <li>DealCard — coupon display, copy button</li>
+          <li>CartDrawer — coupon apply/remove flow</li>
+          <li>FeedbackForm — star rating, submit</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h4>📋 Manual Test Cases</h4>
+        <ul>
+          <li>58 manual test cases in CSV</li>
+          <li>Covers: cart, menu, deals, coupons, feedback, responsive</li>
+          <li>Each row: ID, Module, Scenario, Steps, Expected, Pass/Fail</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Run All Tests</h3>
+    <pre><code>dotnet test src/GermanFood.Tests/GermanFood.Tests.csproj --verbosity normal</code></pre>
+
+    <h3>Run with Coverage</h3>
+    <pre><code>dotnet test src/GermanFood.Tests/GermanFood.Tests.csproj \
+  --collect:"XPlat Code Coverage" \
+  --results-directory ./coverage</code></pre>
+  </div>
+
+  <!-- ─────────────────── S13 CONFIGURATION ─────────────────── -->
+  <div class="section" id="s13">
+    <div class="section-header"><div class="section-num">13</div><h2>Configuration</h2></div>
+
+    <h3>API — appsettings.json</h3>
+    <pre><code>{
+  "CosmosDb": {
+    "AccountEndpoint": "https://localhost:8081",
+    "AccountKey": "&lt;emulator-key&gt;",
+    "DatabaseName": "GermanFoodDb",
+    "ContainerName": "GermanFoodContainer"
+  },
+  "Logging": {
+    "LogLevel": { "Default": "Information", "Microsoft.AspNetCore": "Warning" }
+  },
+  "AllowedHosts": "*"
+}</code></pre>
+
+    <h3>Client — wwwroot/appsettings.json</h3>
+    <pre><code>{
+  "ApiBaseUrl": "https://localhost:7001"
+}</code></pre>
+  </div>
+
+  <!-- ─────────────────── S14 QUICK START ─────────────────── -->
+  <div class="section" id="s14">
+    <div class="section-header"><div class="section-num">14</div><h2>Quick Start Guide</h2></div>
+
+    <div class="callout">⚠️ Prerequisites: .NET 8 SDK, Azure Cosmos DB Emulator running on port 8081, Visual Studio 2022 or VS Code with C# Dev Kit</div>
+
+    <h3>Step 1 — Start the API</h3>
+    <pre><code>cd src/GermanFood.Api
+dotnet run --launch-profile https
+# API running at https://localhost:7001
+# Swagger UI at https://localhost:7001/swagger
+# Cosmos DB seeded automatically on startup</code></pre>
+
+    <h3>Step 2 — Start the Blazor Client</h3>
+    <pre><code>cd src/GermanFood.Client
+dotnet run --launch-profile https
+# App running at https://localhost:7200</code></pre>
+
+    <h3>Step 3 — Run Tests</h3>
+    <pre><code>dotnet test src/GermanFood.Tests/GermanFood.Tests.csproj
+# Expected: 99 tests passed, 0 failed</code></pre>
+
+    <h3>Step 4 — Explore Cosmos DB</h3>
+    <pre><code># Open Cosmos DB Emulator Data Explorer
+Start https://localhost:8081/_explorer/index.html
+# Navigate: GermanFoodDb → GermanFoodContainer → Items</code></pre>
+  </div>
+
+  <!-- ─────────────────── S15 KNOWN LIMITATIONS ─────────────────── -->
+  <div class="section" id="s15">
+    <div class="section-header"><div class="section-num">15</div><h2>Known Limitations</h2></div>
+
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>ID</th><th>Area</th><th>Limitation</th><th>Impact</th></tr></thead>
+        <tbody>
+          <tr><td>KL-01</td><td>Cart Persistence</td><td>Cart is in-memory only; lost on page refresh</td><td>Medium — UX inconvenience</td></tr>
+          <tr><td>KL-02</td><td>Coupon Usage</td><td>MaxUsageCount is tracked in the model but not enforced via a usage counter in DB</td><td>Low — dev demo scope</td></tr>
+          <tr><td>KL-03</td><td>Authentication</td><td>No user authentication or authorization implemented</td><td>High — not production-ready</td></tr>
+          <tr><td>KL-04</td><td>Payment</td><td>Place Order is a UI-only action; no payment gateway integrated</td><td>Medium — prototype scope</td></tr>
+          <tr><td>KL-05</td><td>Cosmos Emulator</td><td>Emulator SSL certificate is self-signed; browser trust required</td><td>Low — dev environment only</td></tr>
+          <tr><td>KL-06</td><td>WASM Cold Start</td><td>First load downloads .NET WASM runtime (~8 MB)</td><td>Low — cached after first load</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <footer>
+    <p>Generated by GitHub Copilot · German Food Cuisine Website · March 2026 · Version 1.0</p>
+    <p style="margin-top:.4rem;">
+      <span class="tag">.NET 8</span>
+      <span class="tag">Blazor WASM</span>
+      <span class="tag">ASP.NET Core</span>
+      <span class="tag">Cosmos DB</span>
+      <span class="tag">Bootstrap 5.3</span>
+      <span class="tag">xUnit</span>
+      <span class="tag">bUnit</span>
+    </p>
+  </footer>
+
+</main>
+
+<script>
+  // Highlight active sidebar link on scroll
+  const sections = document.querySelectorAll('.section');
+  const links    = document.querySelectorAll('#sidebar nav a');
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        links.forEach(l => l.classList.remove('active'));
+        const active = document.querySelector(`#sidebar nav a[href="#${e.target.id}"]`);
+        if (active) active.classList.add('active');
+      }
+    });
+  }, { threshold: 0.3 });
+  sections.forEach(s => observer.observe(s));
+</script>
+</body>
+</html>

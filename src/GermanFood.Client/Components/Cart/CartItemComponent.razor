@@ -1,0 +1,85 @@
+@*
+ * CartItemComponent.razor
+ * Displays a single line item in the cart drawer.
+ * Shows dish image, name, unit price, line total and +/- quantity controls.
+ *@
+
+@if (Item is not null)
+{
+    <div class="d-flex align-items-center gap-3 px-3 py-3 bg-white border-bottom"
+         style="transition:background .15s;">
+
+        <!-- Dish thumbnail -->
+        <div class="flex-shrink-0 rounded-3 overflow-hidden shadow-sm"
+             style="width:64px;height:64px;">
+            <img src="@Item.ImageUrl" alt="@Item.DishName"
+                 style="width:100%;height:100%;object-fit:cover;"
+                 onerror="this.src='https://via.placeholder.com/64x64?text=🍽'" />
+        </div>
+
+        <!-- Name / price info -->
+        <div class="flex-grow-1 min-width-0">
+            <div class="fw-semibold text-dark lh-sm mb-1"
+                 style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px;">
+                @Item.DishName
+            </div>
+            <div class="small text-muted mb-1">€@Item.UnitPrice.ToString("F2") each</div>
+            <div class="small fw-bold text-success">€@Item.LineTotal.ToString("F2")</div>
+        </div>
+
+        <!-- Quantity stepper -->
+        <div class="d-flex align-items-center rounded-pill border border-warning overflow-hidden flex-shrink-0"
+             style="height:32px;">
+            <button class="btn btn-warning btn-sm px-2 py-0 rounded-0 border-0 h-100"
+                    type="button"
+                    @onclick="Decrement"
+                    aria-label="Decrease quantity of @Item.DishName">
+                <i class="bi bi-dash"></i>
+            </button>
+            <span class="px-2 fw-bold small bg-white text-dark d-flex align-items-center h-100"
+                  style="min-width:28px;justify-content:center;">
+                @Item.Quantity
+            </span>
+            <button class="btn btn-warning btn-sm px-2 py-0 rounded-0 border-0 h-100"
+                    type="button"
+                    @onclick="Increment"
+                    aria-label="Increase quantity of @Item.DishName">
+                <i class="bi bi-plus"></i>
+            </button>
+        </div>
+
+        <!-- Remove button -->
+        <button class="btn btn-sm text-danger p-1 border-0 bg-transparent flex-shrink-0"
+                type="button"
+                @onclick="Remove"
+                title="Remove @Item.DishName"
+                aria-label="Remove @Item.DishName from cart">
+            <i class="bi bi-trash3" style="font-size:1rem;"></i>
+        </button>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public CartItem Item { get; set; } = null!;
+
+    [Parameter]
+    public EventCallback<string> OnRemove { get; set; }
+
+    [Parameter]
+    public EventCallback<(string, int)> OnQuantityChange { get; set; }
+
+    private async Task Increment()
+        => await OnQuantityChange.InvokeAsync((Item.DishId, Item.Quantity + 1));
+
+    private async Task Decrement()
+    {
+        if (Item.Quantity <= 1)
+            await OnRemove.InvokeAsync(Item.DishId);
+        else
+            await OnQuantityChange.InvokeAsync((Item.DishId, Item.Quantity - 1));
+    }
+
+    private async Task Remove()
+        => await OnRemove.InvokeAsync(Item.DishId);
+}

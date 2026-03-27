@@ -1,0 +1,32 @@
+@*
+ * ErrorMessage.razor
+ * Reusable error alert shown when an API call or operation fails.
+ * Supports optional retry callback.
+ *@
+
+<div class="alert alert-danger d-flex align-items-start gap-2" role="alert" aria-live="assertive">
+    <i class="bi bi-exclamation-triangle-fill flex-shrink-0 mt-1" aria-hidden="true"></i>
+    <div class="flex-grow-1">
+        <strong>Something went wrong</strong>
+        <p class="mb-0 small">@Message</p>
+    </div>
+    @if (OnRetry.HasDelegate)
+    {
+        <button class="btn btn-sm btn-outline-danger flex-shrink-0"
+                type="button"
+                @onclick="OnRetry"
+                aria-label="Retry">
+            <i class="bi bi-arrow-clockwise me-1"></i>Retry
+        </button>
+    }
+</div>
+
+@code {
+    /// <summary>The error message to display.</summary>
+    [Parameter]
+    public string Message { get; set; } = "An unexpected error occurred. Please try again.";
+
+    /// <summary>Optional callback for a Retry action button.</summary>
+    [Parameter]
+    public EventCallback OnRetry { get; set; }
+}

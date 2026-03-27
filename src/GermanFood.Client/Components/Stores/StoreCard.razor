@@ -1,0 +1,60 @@
+@*
+ * StoreCard.razor
+ * Displays a single store location card on the Find a Store page.
+ * Shows store name, address, timings, phone, and distance if available.
+ *@
+
+@if (Store is not null)
+{
+    <div class="card h-100 shadow-sm border-0 overflow-hidden">
+        <!-- Store image header -->
+        <img src="@Store.ImageUrl" class="card-img-top" alt="@Store.Name"
+             style="height:160px;object-fit:cover;"
+             onerror="this.src='https://via.placeholder.com/400x160?text=Store'" />
+
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start mb-1">
+                <h6 class="card-title fw-bold mb-0">@Store.Name</h6>
+                @if (Store.DistanceKm.HasValue)
+                {
+                    <span class="badge bg-success bg-opacity-10 text-success border border-success-subtle small">
+                        <i class="bi bi-geo-alt me-1"></i>@Store.DistanceDisplay
+                    </span>
+                }
+            </div>
+
+            <!-- Address -->
+            <p class="text-muted small mb-1">
+                <i class="bi bi-house me-1"></i>
+                @Store.Address, @Store.City @Store.Pincode
+            </p>
+
+            <!-- Timings -->
+            <p class="text-muted small mb-1">
+                <i class="bi bi-clock me-1"></i>@Store.Timings
+            </p>
+
+            <!-- Phone -->
+            <p class="mb-0">
+                <a href="tel:@Store.Phone" class="text-decoration-none small">
+                    <i class="bi bi-telephone me-1 text-success"></i>@Store.Phone
+                </a>
+            </p>
+        </div>
+
+        <div class="card-footer bg-transparent border-0 pb-3 px-3">
+            <a href="https://maps.google.com/?q=@Store.Latitude,@Store.Longitude"
+               target="_blank" rel="noopener noreferrer"
+               class="btn btn-outline-warning w-100 btn-sm"
+               aria-label="Get directions to @Store.Name">
+                <i class="bi bi-map me-1"></i>Get Directions
+            </a>
+        </div>
+    </div>
+}
+
+@code {
+    /// <summary>The store data to display on this card.</summary>
+    [Parameter, EditorRequired]
+    public StoreDto Store { get; set; } = null!;
+}

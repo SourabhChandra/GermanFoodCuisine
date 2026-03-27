@@ -1,0 +1,289 @@
+@*
+ * FeedbackPage.razor
+ * Page D — Feedback
+ * Allows customers to submit feedback with rating, category, and message.
+ * Also displays all previously submitted feedback entries.
+ * Route: /feedback
+ *@
+
+@page "/feedback"
+@inject FeedbackApiClient FeedbackClient
+@inject CartService CartService
+
+<PageTitle>Feedback — German Food Cuisine</PageTitle>
+
+<!-- Page header -->
+<div class="bg-dark text-white py-4">
+    <div class="container">
+        <h1 class="fw-bold mb-1"><i class="bi bi-chat-heart-fill text-warning me-2"></i>Customer Feedback</h1>
+        <p class="text-muted mb-0">We value your opinion — share your experience with us</p>
+    </div>
+</div>
+
+<div class="container py-4">
+    <div class="row g-4">
+
+        <!-- ── Left: Submit feedback form ─────────────────────────────── -->
+        <div class="col-lg-5">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-warning text-dark fw-bold">
+                    <i class="bi bi-pencil-square me-2"></i>Share Your Experience
+                </div>
+                <div class="card-body">
+                    @if (_submitSuccess)
+                    {
+                        <div class="alert alert-success d-flex align-items-center gap-2" role="alert">
+                            <i class="bi bi-check-circle-fill fs-5"></i>
+                            <div>
+                                <strong>Thank you, @_request.CustomerName!</strong>
+                                <p class="mb-0 small">Your feedback has been submitted successfully.</p>
+                            </div>
+                        </div>
+                        <button class="btn btn-outline-warning w-100 mt-2"
+                                @onclick="ResetForm" type="button">
+                            <i class="bi bi-plus-circle me-1"></i>Submit Another
+                        </button>
+                    }
+                    else
+                    {
+                        <EditForm Model="_request" OnValidSubmit="SubmitFeedbackAsync">
+                            <DataAnnotationsValidator />
+
+                            <!-- Name -->
+                            <div class="mb-3">
+                                <label for="customerName" class="form-label fw-semibold small">
+                                    Full Name <span class="text-danger">*</span>
+                                </label>
+                                <InputText id="customerName" class="form-control"
+                                           placeholder="e.g. Thomas Müller"
+                                           @bind-Value="_request.CustomerName" />
+                                <ValidationMessage For="() => _request.CustomerName" class="text-danger small" />
+                            </div>
+
+                            <!-- Email -->
+                            <div class="mb-3">
+                                <label for="email" class="form-label fw-semibold small">
+                                    Email <span class="text-danger">*</span>
+                                </label>
+                                <InputText id="email" class="form-control" type="email"
+                                           placeholder="you@example.com"
+                                           @bind-Value="_request.Email" />
+                                <ValidationMessage For="() => _request.Email" class="text-danger small" />
+                            </div>
+
+                            <!-- Rating -->
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold small d-block">
+                                    Rating <span class="text-danger">*</span>
+                                </label>
+                                <div class="d-flex gap-2" role="group" aria-label="Star rating">
+                                    @for (int i = 1; i <= 5; i++)
+                                    {
+                                        var star = i;
+                                        <button type="button"
+                                                class="btn btn-link p-0 text-decoration-none"
+                                                style="font-size:1.8rem; line-height:1;"
+                                                @onclick="() => _request.Rating = star"
+                                                aria-label="Rate @star out of 5 stars">
+                                            <i class="bi @(star <= _request.Rating ? "bi-star-fill text-warning" : "bi-star text-muted")"></i>
+                                        </button>
+                                    }
+                                </div>
+                                <ValidationMessage For="() => _request.Rating" class="text-danger small" />
+                            </div>
+
+                            <!-- Category -->
+                            <div class="mb-3">
+                                <label for="category" class="form-label fw-semibold small">
+                                    Category <span class="text-danger">*</span>
+                                </label>
+                                <InputSelect id="category" class="form-select"
+                                             @bind-Value="_request.Category">
+                                    <option value="">-- Select a category --</option>
+                                    @foreach (var cat in _categories)
+                                    {
+                                        <option value="@cat">@cat</option>
+                                    }
+                                </InputSelect>
+                                <ValidationMessage For="() => _request.Category" class="text-danger small" />
+                            </div>
+
+                            <!-- Message -->
+                            <div class="mb-3">
+                                <label for="message" class="form-label fw-semibold small">
+                                    Your Feedback <span class="text-danger">*</span>
+                                </label>
+                                <InputTextArea id="message" class="form-control" rows="4"
+                                               placeholder="Tell us about your experience..."
+                                               @bind-Value="_request.Message" />
+                                <ValidationMessage For="() => _request.Message" class="text-danger small" />
+                            </div>
+
+                            <!-- Error -->
+                            @if (_submitError is not null)
+                            {
+                                <ErrorMessage Message="@_submitError" />
+                            }
+
+                            <!-- Submit -->
+                            <button type="submit" class="btn btn-warning w-100 fw-semibold"
+                                    disabled="@_isSubmitting">
+                                @if (_isSubmitting)
+                                {
+                                    <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                                    <span>Submitting...</span>
+                                }
+                                else
+                                {
+                                    <i class="bi bi-send me-2"></i>
+                                    <span>Submit Feedback</span>
+                                }
+                            </button>
+                        </EditForm>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- ── Right: Previous feedback entries ───────────────────────── -->
+        <div class="col-lg-7">
+            <h4 class="fw-bold mb-3">
+                <i class="bi bi-chat-square-quote text-warning me-2"></i>
+                What Others Are Saying
+            </h4>
+
+            @if (_isLoadingFeedback)
+            {
+                <LoadingSpinner Message="Loading feedback..." />
+            }
+            else if (_loadError is not null)
+            {
+                <ErrorMessage Message="@_loadError" OnRetry="LoadFeedbackAsync" />
+            }
+            else if (!_feedbackList.Any())
+            {
+                <div class="alert alert-secondary text-center py-4">
+                    <i class="bi bi-chat-x" style="font-size:2rem;"></i>
+                    <p class="mt-2 mb-0">No feedback yet — be the first to share your experience!</p>
+                </div>
+            }
+            else
+            {
+                <div class="d-flex flex-column gap-3">
+                    @foreach (var fb in _feedbackList)
+                    {
+                        <div class="card border-0 shadow-sm">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <div>
+                                        <strong>@fb.CustomerName</strong>
+                                        <small class="text-muted ms-2">@fb.MaskedEmail</small>
+                                    </div>
+                                    <div>
+                                        @for (int i = 1; i <= 5; i++)
+                                        {
+                                            var star = i;
+                                            <i class="bi @(star <= fb.Rating ? "bi-star-fill text-warning" : "bi-star text-muted")"
+                                               style="font-size:.8rem;"></i>
+                                        }
+                                    </div>
+                                </div>
+                                <span class="badge bg-warning bg-opacity-10 text-warning border border-warning-subtle small mb-2">
+                                    @fb.Category
+                                </span>
+                                <p class="text-muted small mb-1">@fb.Message</p>
+                                <small class="text-muted">
+                                    <i class="bi bi-calendar3 me-1"></i>
+                                    @fb.SubmittedAt.ToLocalTime().ToString("dd MMM yyyy")
+                                </small>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+    </div>
+</div>
+
+@code {
+    private readonly CreateFeedbackRequest _request = new();
+    private List<FeedbackDto> _feedbackList = new();
+    private bool _isLoadingFeedback = true;
+    private bool _isSubmitting;
+    private bool _submitSuccess;
+    private string? _submitError;
+    private string? _loadError;
+
+    /// <summary>Available feedback category options.</summary>
+    private readonly string[] _categories =
+    {
+        "Food Quality", "Service", "Ambiance", "Delivery", "General"
+    };
+
+    /// <summary>Loads existing feedback on first render.</summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await LoadFeedbackAsync();
+        }
+    }
+
+    /// <summary>Loads all published feedback entries from the API.</summary>
+    private async Task LoadFeedbackAsync()
+    {
+        _isLoadingFeedback = true;
+        _loadError = null;
+        try
+        {
+            _feedbackList = await FeedbackClient.GetAllAsync();
+        }
+        catch (Exception ex)
+        {
+            _loadError = $"Could not load feedback: {ex.Message}";
+        }
+        finally
+        {
+            _isLoadingFeedback = false;
+            StateHasChanged();
+        }
+    }
+
+    /// <summary>
+    /// Submits the validated feedback form to the API.
+    /// On success, reloads the feedback list and shows a success message.
+    /// </summary>
+    private async Task SubmitFeedbackAsync()
+    {
+        _isSubmitting = true;
+        _submitError = null;
+        try
+        {
+            await FeedbackClient.SubmitAsync(_request);
+            _submitSuccess = true;
+            await LoadFeedbackAsync();
+        }
+        catch (Exception ex)
+        {
+            _submitError = $"Submission failed: {ex.Message}";
+        }
+        finally
+        {
+            _isSubmitting = false;
+            StateHasChanged();
+        }
+    }
+
+    /// <summary>Resets the form to allow submitting another feedback entry.</summary>
+    private void ResetForm()
+    {
+        _request.CustomerName = string.Empty;
+        _request.Email = string.Empty;
+        _request.Rating = 0;
+        _request.Category = string.Empty;
+        _request.Message = string.Empty;
+        _submitSuccess = false;
+        _submitError = null;
+    }
+}

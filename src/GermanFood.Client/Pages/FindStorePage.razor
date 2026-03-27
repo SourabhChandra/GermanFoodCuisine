@@ -1,0 +1,230 @@
+@*
+ * FindStorePage.razor
+ * Page C — Find a Store
+ * Allows users to search for nearby dine-in stores by city/pincode.
+ * Also supports geolocation-based proximity search.
+ * Route: /find-store
+ *@
+
+@page "/find-store"
+@inject StoreApiClient StoreClient
+@inject GeolocationService Geolocation
+@inject CartService CartService
+@implements IAsyncDisposable
+
+<PageTitle>Find a Store — German Food Cuisine</PageTitle>
+
+<!-- Page header -->
+<div class="bg-dark text-white py-4">
+    <div class="container">
+        <h1 class="fw-bold mb-1"><i class="bi bi-geo-alt-fill text-warning me-2"></i>Find a Store</h1>
+        <p class="text-muted mb-0">Locate your nearest German Food Cuisine dine-in restaurant</p>
+    </div>
+</div>
+
+<div class="container py-4">
+    <!-- Search controls -->
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body">
+            <div class="row g-3 align-items-end">
+                <!-- Text search -->
+                <div class="col-md-7">
+                    <label for="storeSearch" class="form-label fw-semibold small">
+                        Search by city or pincode
+                    </label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-white">
+                            <i class="bi bi-search text-muted"></i>
+                        </span>
+                        <input id="storeSearch" type="search" class="form-control"
+                               placeholder="e.g. Berlin or 10117"
+                               @bind="_searchQuery"
+                               @bind:event="oninput"
+                               @onkeydown="HandleSearchKeyDown"
+                               aria-label="Search stores by city or pincode" />
+                        <button class="btn btn-warning" type="button"
+                                @onclick="SearchStoresAsync" aria-label="Search stores">
+                            Search
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Geolocation button -->
+                <div class="col-md-5">
+                    <label class="form-label fw-semibold small d-block">Use my location</label>
+                    <button class="btn btn-outline-dark w-100" type="button"
+                            @onclick="UseMyLocationAsync"
+                            disabled="@_isLocating"
+                            aria-label="Use current location to find nearest stores">
+                        @if (_isLocating)
+                        {
+                            <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                            <span>Locating...</span>
+                        }
+                        else
+                        {
+                            <i class="bi bi-crosshair me-2"></i>
+                            <span>Use Current Location</span>
+                        }
+                    </button>
+                    @if (_locationError is not null)
+                    {
+                        <small class="text-danger d-block mt-1">
+                            <i class="bi bi-exclamation-circle me-1"></i>@_locationError
+                        </small>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Results -->
+    @if (_isLoading)
+    {
+        <LoadingSpinner Message="Finding stores..." />
+    }
+    else if (_errorMessage is not null)
+    {
+        <ErrorMessage Message="@_errorMessage" OnRetry="SearchStoresAsync" />
+    }
+    else if (!_stores.Any())
+    {
+        <div class="alert alert-secondary text-center py-5" role="status">
+            <i class="bi bi-shop" style="font-size:2.5rem;"></i>
+            <p class="mt-2 mb-0">No stores found matching your search.</p>
+            <button class="btn btn-link btn-sm mt-2" @onclick="LoadAllStoresAsync">
+                Show all stores
+            </button>
+        </div>
+    }
+    else
+    {
+        <p class="text-muted small mb-3">
+            <i class="bi bi-shop me-1"></i>
+            Found <strong>@_stores.Count</strong> store@(_stores.Count == 1 ? "" : "s")
+            @if (_isNearbySearch)
+            {
+                <span> — sorted by distance from your location</span>
+            }
+        </p>
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+            @foreach (var store in _stores)
+            {
+                <div class="col">
+                    <StoreCard Store="store" />
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private List<StoreDto> _stores = new();
+    private string _searchQuery = string.Empty;
+    private bool _isLoading = true;
+    private bool _isLocating;
+    private bool _isNearbySearch;
+    private string? _errorMessage;
+    private string? _locationError;
+
+    /// <summary>Loads all stores on first render.</summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await LoadAllStoresAsync();
+        }
+    }
+
+    /// <summary>Loads all stores without any filter.</summary>
+    private async Task LoadAllStoresAsync()
+    {
+        _isLoading = true;
+        _errorMessage = null;
+        _isNearbySearch = false;
+        try
+        {
+            _stores = await StoreClient.SearchAsync();
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = $"Could not load stores: {ex.Message}";
+        }
+        finally
+        {
+            _isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    /// <summary>Searches stores by city/pincode text query.</summary>
+    private async Task SearchStoresAsync()
+    {
+        _isLoading = true;
+        _errorMessage = null;
+        _isNearbySearch = false;
+        try
+        {
+            _stores = await StoreClient.SearchAsync(_searchQuery);
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = $"Search failed: {ex.Message}";
+        }
+        finally
+        {
+            _isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    /// <summary>Triggers search on Enter key press in the search input.</summary>
+    private async Task HandleSearchKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+            await SearchStoresAsync();
+    }
+
+    /// <summary>
+    /// Requests browser geolocation and fetches stores sorted by proximity.
+    /// Falls back to a user-friendly error message if permission is denied.
+    /// </summary>
+    private async Task UseMyLocationAsync()
+    {
+        _isLocating = true;
+        _locationError = null;
+        StateHasChanged();
+
+        try
+        {
+            var coords = await Geolocation.GetCurrentPositionAsync();
+            if (coords is null)
+            {
+                _locationError = "Location permission denied. Please allow location access or use city/pincode search.";
+                return;
+            }
+
+            _isLoading = true;
+            _isNearbySearch = true;
+            StateHasChanged();
+
+            _stores = await StoreClient.GetNearbyAsync(coords.Latitude, coords.Longitude);
+        }
+        catch (Exception ex)
+        {
+            _locationError = $"Could not get location: {ex.Message}";
+        }
+        finally
+        {
+            _isLocating = false;
+            _isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    /// <inheritdoc/>
+    public async ValueTask DisposeAsync()
+    {
+        await Geolocation.DisposeAsync();
+    }
+}

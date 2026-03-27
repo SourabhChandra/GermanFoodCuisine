@@ -1,0 +1,202 @@
+@*
+ * MenuPage.razor
+ * Page B — Menu Page
+ * Shows all dishes grouped by category tabs.
+ * Supports category filtering, text search, dish detail modal, and add-to-cart.
+ * Route: /menu
+ *@
+
+@page "/menu"
+@inject DishApiClient DishClient
+@inject CartService CartService
+@inject IJSRuntime JS
+@implements IDisposable
+
+<PageTitle>Menu — German Food Cuisine</PageTitle>
+
+<!-- Page header -->
+<div class="bg-dark text-white py-4">
+    <div class="container">
+        <h1 class="fw-bold mb-1"><i class="bi bi-journal-text text-warning me-2"></i>Our Menu</h1>
+        <p class="text-muted mb-0">Authentic German cuisine across four categories</p>
+    </div>
+</div>
+
+<div class="container py-4">
+    <!-- Category tabs + Search row -->
+    <div class="d-flex flex-column flex-md-row gap-3 mb-4 align-items-md-center justify-content-between">
+        <!-- Category tabs -->
+        <ul class="nav nav-pills flex-wrap gap-2 mb-0" role="tablist" aria-label="Dish categories">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link @(_selectedCategory == null ? "active" : "")"
+                        @onclick="() => SelectCategory(null)"
+                        aria-selected="@(_selectedCategory == null)"
+                        role="tab">
+                    All
+                </button>
+            </li>
+            @foreach (DishCategory cat in Enum.GetValues<DishCategory>())
+            {
+                var catCopy = cat;
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link @(_selectedCategory == catCopy ? "active" : "")"
+                            @onclick="() => SelectCategory(catCopy)"
+                            aria-selected="@(_selectedCategory == catCopy)"
+                            role="tab">
+                        @CategoryIcon(catCopy) @CategoryLabel(catCopy)
+                    </button>
+                </li>
+            }
+        </ul>
+
+        <!-- Search input -->
+        <div class="input-group" style="max-width:280px;">
+            <span class="input-group-text bg-white border-end-0">
+                <i class="bi bi-search text-muted"></i>
+            </span>
+            <input type="search" class="form-control border-start-0"
+                   placeholder="Search dishes..."
+                   @bind="_searchQuery"
+                   @bind:event="oninput"
+                   aria-label="Search dishes" />
+        </div>
+    </div>
+
+    <!-- Loading / Error / Dishes Grid -->
+    @if (_isLoading)
+    {
+        <LoadingSpinner Message="Loading menu..." />
+    }
+    else if (_errorMessage is not null)
+    {
+        <ErrorMessage Message="@_errorMessage" OnRetry="LoadDishesAsync" />
+    }
+    else if (!FilteredDishes.Any())
+    {
+        <div class="alert alert-secondary text-center py-5" role="status">
+            <i class="bi bi-search" style="font-size:2rem;"></i>
+            <p class="mt-2 mb-0">No dishes found matching your selection.</p>
+        </div>
+    }
+    else
+    {
+        <p class="text-muted small mb-3">
+            Showing <strong>@FilteredDishes.Count()</strong> dish@(FilteredDishes.Count() == 1 ? "" : "es")
+        </p>
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xl-4 g-4">
+            @foreach (var dish in FilteredDishes)
+            {
+                <div class="col">
+                    <DishCard Dish="dish" OnViewDetails="ShowDishDetail" />
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<!-- Dish Detail Modal -->
+<DishDetailModal @ref="_dishDetailModal" Dish="_selectedDish" />
+
+<!-- Hidden trigger button for the modal — clicked programmatically by Blazor -->
+<button id="dishModalTrigger" type="button" style="display:none"
+        data-bs-toggle="modal" data-bs-target="#dishDetailModal"></button>
+
+@code {
+    private List<DishDto> _allDishes = new();
+    private DishCategory? _selectedCategory;
+    private string _searchQuery = string.Empty;
+    private bool _isLoading = true;
+    private string? _errorMessage;
+    private DishDto? _selectedDish;
+    private DishDetailModal? _dishDetailModal;
+
+    /// <summary>Returns dishes filtered by selected category and search query.</summary>
+    private IEnumerable<DishDto> FilteredDishes
+    {
+        get
+        {
+            var dishes = _allDishes.AsEnumerable();
+            if (_selectedCategory.HasValue)
+                dishes = dishes.Where(d => d.Category == _selectedCategory.Value);
+
+            if (!string.IsNullOrWhiteSpace(_searchQuery))
+            {
+                var q = _searchQuery.ToLowerInvariant();
+                dishes = dishes.Where(d =>
+                    d.Name.ToLowerInvariant().Contains(q) ||
+                    d.NameGerman.ToLowerInvariant().Contains(q) ||
+                    d.Description.ToLowerInvariant().Contains(q));
+            }
+            return dishes;
+        }
+    }
+
+    /// <summary>Loads all dishes on first render.</summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            await LoadDishesAsync();
+    }
+
+    /// <summary>Fetches all available dishes from the API.</summary>
+    private async Task LoadDishesAsync()
+    {
+        _isLoading = true;
+        _errorMessage = null;
+        try
+        {
+            _allDishes = await DishClient.GetAllAsync();
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = $"Could not load menu: {ex.Message}";
+        }
+        finally
+        {
+            _isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    /// <summary>Sets the active category filter.</summary>
+    private void SelectCategory(DishCategory? category)
+    {
+        _selectedCategory = category;
+        _searchQuery = string.Empty;
+    }
+
+    /// <summary>
+    /// Sets the selected dish and shows the detail modal by clicking the hidden trigger button.
+    /// </summary>
+    private async Task ShowDishDetail(DishDto dish)
+    {
+        _selectedDish = dish;
+        StateHasChanged();
+        // Allow Blazor to re-render with the new dish before opening modal
+        await Task.Delay(50);
+        await JS.InvokeVoidAsync("eval", "document.getElementById('dishModalTrigger')?.click()");
+    }
+
+    /// <summary>Returns the emoji icon for a given dish category.</summary>
+    private static string CategoryIcon(DishCategory cat) => cat switch
+    {
+        DishCategory.Soups => "🍲",
+        DishCategory.MainCourse => "🥩",
+        DishCategory.Sweet => "🍰",
+        DishCategory.Drinks => "🍺",
+        _ => "🍽"
+    };
+
+    /// <summary>Returns the display label for a given dish category.</summary>
+    private static string CategoryLabel(DishCategory cat) => cat switch
+    {
+        DishCategory.Soups => "Soups",
+        DishCategory.MainCourse => "Main Course",
+        DishCategory.Sweet => "Sweet",
+        DishCategory.Drinks => "Drinks",
+        _ => cat.ToString()
+    };
+
+    /// <inheritdoc/>
+    public void Dispose() { }
+}

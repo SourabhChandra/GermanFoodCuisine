@@ -1,0 +1,72 @@
+@* 
+ * MainLayout.razor
+ * Root layout for the German Food Cuisine app.
+ * Contains the persistent Navbar, main content area, and Cart Drawer.
+ *@
+
+@inherits LayoutComponentBase
+@inject CartService CartService
+@inject IJSRuntime JS
+@implements IDisposable
+
+<div class="d-flex flex-column min-vh-100">
+    <NavMenu />
+
+    <main class="flex-grow-1">
+        @Body
+    </main>
+
+    <!-- Cart Drawer (slides in from right) -->
+    <CartDrawer />
+
+    <footer class="bg-dark text-white py-4 mt-auto">
+        <div class="container">
+            <div class="row g-3 align-items-center">
+                <div class="col-md-4">
+                    <h5 class="mb-1">
+                        <i class="bi bi-basket2-fill text-warning me-2"></i>
+                        German Food Cuisine
+                    </h5>
+                    <small class="text-muted">Authentic German flavours, delivered to your table.</small>
+                </div>
+                <div class="col-md-4 text-center">
+                    <nav aria-label="Footer navigation">
+                        <a href="/" class="text-white-50 me-3 text-decoration-none small">Home</a>
+                        <a href="/menu" class="text-white-50 me-3 text-decoration-none small">Menu</a>
+                        <a href="/find-store" class="text-white-50 me-3 text-decoration-none small">Find a Store</a>
+                        <a href="/feedback" class="text-white-50 text-decoration-none small">Feedback</a>
+                    </nav>
+                </div>
+                <div class="col-md-4 text-md-end">
+                    <small class="text-muted">&copy; @DateTime.Now.Year German Food Cuisine. All rights reserved.</small>
+                </div>
+            </div>
+        </div>
+    </footer>
+</div>
+
+@code {
+    /// <summary>
+    /// Subscribes to cart change events for reactive cart badge updates in the nav.
+    /// </summary>
+    protected override void OnInitialized()
+    {
+        CartService.OnCartChanged += StateHasChanged;
+    }
+
+    /// <summary>Initialises the CartService localStorage once on first render.</summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            try { await CartService.InitializeAsync(); }
+            catch { /* ignore — cart starts empty if localStorage unavailable */ }
+        }
+    }
+
+    /// <inheritdoc/>
+    public void Dispose()
+    {
+        CartService.OnCartChanged -= StateHasChanged;
+    }
+}

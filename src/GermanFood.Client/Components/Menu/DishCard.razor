@@ -1,0 +1,177 @@
+@*
+ * DishCard.razor — dynamic redesign with hover zoom, category colour accent,
+ * prep-time, and smart +/- quantity stepper.
+ *@
+
+@inject CartService CartService
+@implements IDisposable
+
+@if (Dish is not null)
+{
+    <div class="dish-card card h-100"
+         style="cursor:pointer;border-radius:20px;border:none;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,.08);transition:transform .2s,box-shadow .2s;"
+         role="button"
+         tabindex="0"
+         aria-label="View details for @Dish.Name"
+         @onclick="OnCardClick"
+         @onkeydown="HandleKeyDown">
+
+        <!-- Image with zoom on hover -->
+        <div class="dish-img-wrap position-relative"
+             style="height:190px;overflow:hidden;flex-shrink:0;">
+            <img src="@Dish.ImageUrl" alt="@Dish.Name"
+                 style="width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s;"
+                 onerror="this.src='https://via.placeholder.com/400x190?text=Dish'" />
+
+            <!-- Category badge top-left -->
+            <span class="position-absolute top-0 start-0 m-2 badge rounded-pill @CategoryBadgeClass"
+                  style="font-size:.68rem;font-weight:700;letter-spacing:.04em;">
+                @CategoryIcon @Dish.CategoryDisplay
+            </span>
+
+            @if (!Dish.IsAvailable)
+            {
+                <div class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
+                     style="background:rgba(0,0,0,.55);">
+                    <span class="badge bg-secondary fs-6 px-3 py-2">Unavailable</span>
+                </div>
+            }
+        </div>
+
+        <!-- Colour accent line -->
+        <div style="height:3px;background:@AccentColor;"></div>
+
+        <div class="card-body d-flex flex-column p-3">
+            <h6 class="fw-black mb-0 lh-sm" style="color:#1a1a2e;">@Dish.Name</h6>
+            @if (!string.IsNullOrEmpty(Dish.NameGerman))
+            {
+                <small class="text-muted fst-italic mb-1" style="font-size:.75rem;">@Dish.NameGerman</small>
+            }
+
+            <!-- Stars -->
+            <div class="d-flex align-items-center gap-1 mb-2">
+                @for (int i = 1; i <= 5; i++)
+                {
+                    var star = i;
+                    <i class="bi @(star <= Math.Round(Dish.Rating) ? "bi-star-fill text-warning" : "bi-star text-muted")"
+                       style="font-size:.65rem;"></i>
+                }
+                <small class="text-muted" style="font-size:.7rem;">(@Dish.ReviewCount)</small>
+            </div>
+
+            <p class="card-text text-muted flex-grow-1 mb-3"
+               style="font-size:.8rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">
+                @Dish.Description
+            </p>
+
+            <!-- Price + cart control -->
+            <div class="d-flex justify-content-between align-items-center mt-auto">
+                <div>
+                    <span class="fw-black" style="font-size:1.15rem;color:#1a1a2e;">€@Dish.Price.ToString("F2")</span>
+                    @if (Dish.PrepTimeMinutes > 0)
+                    {
+                        <div class="text-muted" style="font-size:.68rem;"><i class="bi bi-clock me-1"></i>@Dish.PrepTimeMinutes min</div>
+                    }
+                </div>
+
+                @if (_quantity == 0)
+                {
+                    <button class="btn btn-warning fw-bold rounded-pill px-3"
+                            style="font-size:.82rem;"
+                            type="button"
+                            disabled="@(!Dish.IsAvailable)"
+                            @onclick:stopPropagation="true"
+                            @onclick="AddToCart"
+                            aria-label="Add @Dish.Name to cart">
+                        <i class="bi bi-plus-lg me-1"></i>Add
+                    </button>
+                }
+                else
+                {
+                    <div class="d-flex align-items-center rounded-pill border border-warning overflow-hidden"
+                         style="height:32px;"
+                         @onclick:stopPropagation="true">
+                        <button class="btn btn-warning btn-sm px-2 py-0 rounded-0 border-0 h-100"
+                                type="button"
+                                @onclick:stopPropagation="true"
+                                @onclick="Decrement"
+                                aria-label="Remove one @Dish.Name">
+                            <i class="bi bi-dash fw-bold"></i>
+                        </button>
+                        <span class="px-2 fw-black small bg-white text-dark d-flex align-items-center h-100"
+                              style="min-width:30px;justify-content:center;">@_quantity</span>
+                        <button class="btn btn-warning btn-sm px-2 py-0 rounded-0 border-0 h-100"
+                                type="button"
+                                @onclick:stopPropagation="true"
+                                @onclick="AddToCart"
+                                aria-label="Add another @Dish.Name">
+                            <i class="bi bi-plus fw-bold"></i>
+                        </button>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public DishDto Dish { get; set; } = null!;
+    [Parameter] public EventCallback<DishDto> OnViewDetails { get; set; }
+
+    private int _quantity => CartService.Items.FirstOrDefault(i => i.DishId == Dish.Id)?.Quantity ?? 0;
+
+    private string CategoryBadgeClass => Dish.Category switch
+    {
+        DishCategory.Soups      => "bg-info text-dark",
+        DishCategory.MainCourse => "bg-warning text-dark",
+        DishCategory.Sweet      => "bg-danger",
+        DishCategory.Drinks     => "bg-primary",
+        _                       => "bg-secondary"
+    };
+
+    private string AccentColor => Dish.Category switch
+    {
+        DishCategory.Soups      => "#0dcaf0",
+        DishCategory.MainCourse => "#ffc107",
+        DishCategory.Sweet      => "#dc3545",
+        DishCategory.Drinks     => "#0d6efd",
+        _                       => "#6c757d"
+    };
+
+    private string CategoryIcon => Dish.Category switch
+    {
+        DishCategory.Soups      => "🍲",
+        DishCategory.MainCourse => "🥩",
+        DishCategory.Sweet      => "🍰",
+        DishCategory.Drinks     => "🍺",
+        _                       => "🍽"
+    };
+
+    protected override void OnInitialized()
+        => CartService.OnCartChanged += StateHasChanged;
+
+    public void Dispose()
+        => CartService.OnCartChanged -= StateHasChanged;
+
+    private async Task OnCardClick()
+    {
+        if (OnViewDetails.HasDelegate) await OnViewDetails.InvokeAsync(Dish);
+    }
+
+    private async Task HandleKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key is "Enter" or " ") await OnCardClick();
+    }
+
+    private async Task AddToCart()
+    {
+        var model = new Dish { Id = Dish.Id, Name = Dish.Name, ImageUrl = Dish.ImageUrl, Price = Dish.Price, PrepTimeMinutes = Dish.PrepTimeMinutes };
+        await CartService.AddItemAsync(model);
+    }
+
+    private async Task Decrement()
+    {
+        if (_quantity <= 1) await CartService.RemoveItemAsync(Dish.Id);
+        else await CartService.UpdateQuantityAsync(Dish.Id, _quantity - 1);
+    }
+}

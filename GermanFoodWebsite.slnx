@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/GermanFood.Api/GermanFood.Api.csproj" />
+    <Project Path="src/GermanFood.Client/GermanFood.Client.csproj" />
+    <Project Path="src/GermanFood.Shared/GermanFood.Shared.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/GermanFood.Api.Tests/GermanFood.Api.Tests.csproj" />
+    <Project Path="tests/GermanFood.Client.Tests/GermanFood.Client.Tests.csproj" />
+  </Folder>
+</Solution>

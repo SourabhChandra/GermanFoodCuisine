@@ -1,0 +1,494 @@
+@*
+ * LandingPage.razor
+ * Page A — Landing Page (modern food-delivery style redesign)
+ * Route: /
+ *@
+
+@page "/"
+@inject DealApiClient DealClient
+@inject DishApiClient DishClient
+@inject CartService CartService
+@implements IDisposable
+
+<PageTitle>German Food Cuisine — Authentic German Flavours</PageTitle>
+
+<style>
+    /* ── Landing page custom styles ── */
+    .hero-section {
+        background: linear-gradient(135deg, #0d0d0d 0%, #1a1a2e 55%, #16213e 100%);
+        min-height: 92vh;
+        position: relative;
+        overflow: hidden;
+    }
+    .hero-section::before {
+        content: '';
+        position: absolute;
+        width: 600px; height: 600px;
+        background: radial-gradient(circle, rgba(255,193,7,.18) 0%, transparent 70%);
+        top: -100px; right: -100px;
+        border-radius: 50%;
+        pointer-events: none;
+    }
+    .hero-section::after {
+        content: '';
+        position: absolute;
+        width: 400px; height: 400px;
+        background: radial-gradient(circle, rgba(255,100,50,.12) 0%, transparent 70%);
+        bottom: -80px; left: -80px;
+        border-radius: 50%;
+        pointer-events: none;
+    }
+    .hero-food-img {
+        border-radius: 50%;
+        width: 420px; height: 420px;
+        object-fit: cover;
+        border: 6px solid rgba(255,193,7,.4);
+        box-shadow: 0 0 80px rgba(255,193,7,.25), 0 30px 60px rgba(0,0,0,.5);
+        animation: float 4s ease-in-out infinite;
+    }
+    @@keyframes float {
+        0%,100% { transform: translateY(0); }
+        50%      { transform: translateY(-14px); }
+    }
+    .tag-pill {
+        background: rgba(255,255,255,.08);
+        border: 1px solid rgba(255,255,255,.15);
+        backdrop-filter: blur(6px);
+        color: #fff;
+        border-radius: 50px;
+        padding: 6px 16px;
+        font-size: .8rem;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .stat-card {
+        background: rgba(255,255,255,.06);
+        border: 1px solid rgba(255,255,255,.1);
+        border-radius: 16px;
+        padding: 18px 24px;
+        text-align: center;
+        backdrop-filter: blur(8px);
+    }
+    .dish-feature-card {
+        border-radius: 20px;
+        overflow: hidden;
+        border: none;
+        box-shadow: 0 8px 32px rgba(0,0,0,.1);
+        transition: transform .2s, box-shadow .2s;
+        cursor: pointer;
+    }
+    .dish-feature-card:hover {
+        transform: translateY(-6px);
+        box-shadow: 0 16px 48px rgba(0,0,0,.18);
+    }
+    .dish-feature-card .card-img-top {
+        height: 200px;
+        object-fit: cover;
+    }
+    .deal-ribbon {
+        background: linear-gradient(135deg, #ff6b35, #f7931e);
+        color: #fff;
+        font-size: .7rem;
+        font-weight: 700;
+        padding: 4px 12px;
+        border-radius: 50px;
+        letter-spacing: .05em;
+    }
+    .step-circle {
+        width: 64px; height: 64px;
+        border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1.5rem;
+        margin: 0 auto 16px;
+    }
+    .section-label {
+        font-size: .75rem;
+        font-weight: 700;
+        letter-spacing: .12em;
+        text-transform: uppercase;
+        color: #f7931e;
+    }
+    .qty-stepper {
+        display: inline-flex;
+        align-items: center;
+        border: 2px solid #ffc107;
+        border-radius: 50px;
+        overflow: hidden;
+        height: 34px;
+    }
+    .qty-stepper button {
+        background: #ffc107;
+        border: none;
+        width: 34px; height: 100%;
+        font-size: 1rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background .15s;
+    }
+    .qty-stepper button:hover { background: #ffca2c; }
+    .qty-stepper span {
+        min-width: 32px;
+        text-align: center;
+        font-weight: 700;
+        font-size: .9rem;
+        background: #fff;
+        height: 100%;
+        display: flex; align-items: center; justify-content: center;
+    }
+    .cta-section {
+        background: linear-gradient(135deg, #f7931e 0%, #ffc107 100%);
+    }
+</style>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     HERO — split layout: left text / right floating dish image
+═══════════════════════════════════════════════════════════════ -->
+<section class="hero-section d-flex align-items-center">
+    <div class="container position-relative" style="z-index:2;">
+        <div class="row align-items-center g-5 py-5">
+
+            <!-- Left: copy -->
+            <div class="col-lg-6 text-white">
+                <div class="mb-3">
+                    <span class="tag-pill"><span>🇩🇪</span> Authentic German Cuisine</span>
+                </div>
+                <h1 class="display-3 fw-black lh-1 mb-4" style="font-size:clamp(2.4rem,5vw,3.8rem);">
+                    Taste the Soul<br/>
+                    of <span style="color:#ffc107;">Germany</span><br/>
+                    at Home
+                </h1>
+                <p class="text-white-50 fs-5 mb-5" style="max-width:480px;">
+                    From sizzling Bratwurst and crispy Schnitzel to velvety Black Forest Cake —
+                    order freshly made German classics delivered to your door.
+                </p>
+                <div class="d-flex gap-3 flex-wrap mb-5">
+                    <a href="/menu" class="btn btn-warning btn-lg fw-bold px-5 rounded-pill shadow-lg">
+                        <i class="bi bi-bag-fill me-2"></i>Order Now
+                    </a>
+                    <a href="/find-store" class="btn btn-outline-light btn-lg px-4 rounded-pill">
+                        <i class="bi bi-geo-alt me-2"></i>Find a Store
+                    </a>
+                </div>
+                <!-- Mini stats row -->
+                <div class="row g-3">
+                    <div class="col-4">
+                        <div class="stat-card">
+                            <div class="fw-black text-warning fs-4">18+</div>
+                            <div class="text-white-50 small">Dishes</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="stat-card">
+                            <div class="fw-black text-warning fs-4">4</div>
+                            <div class="text-white-50 small">Locations</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="stat-card">
+                            <div class="fw-black text-warning fs-4">4.8★</div>
+                            <div class="text-white-50 small">Rating</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: floating food image + floating badges -->
+            <div class="col-lg-6 d-none d-lg-flex justify-content-center position-relative">
+                <img src="https://images.unsplash.com/photo-1599487488170-d11ec9c172f0?w=600"
+                     alt="German Food"
+                     class="hero-food-img"
+                     onerror="this.src='https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=600'" />
+
+                <!-- Floating badge: Free delivery -->
+                <div class="position-absolute bg-white rounded-4 shadow-lg px-3 py-2 d-flex align-items-center gap-2"
+                     style="bottom:80px;left:20px;font-size:.82rem;">
+                    <span style="font-size:1.4rem;">🚴</span>
+                    <div>
+                        <div class="fw-bold" style="color:#1a1a2e;">Free Delivery</div>
+                        <div class="text-muted" style="font-size:.72rem;">On all orders</div>
+                    </div>
+                </div>
+
+                <!-- Floating badge: Prep time -->
+                <div class="position-absolute bg-white rounded-4 shadow-lg px-3 py-2 d-flex align-items-center gap-2"
+                     style="top:80px;right:10px;font-size:.82rem;">
+                    <span style="font-size:1.4rem;">⏱️</span>
+                    <div>
+                        <div class="fw-bold" style="color:#1a1a2e;">25–35 min</div>
+                        <div class="text-muted" style="font-size:.72rem;">Avg. delivery</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     HOW IT WORKS — 3-step process
+═══════════════════════════════════════════════════════════════ -->
+<section class="py-5" style="background:#f9f6f0;">
+    <div class="container">
+        <div class="text-center mb-5">
+            <div class="section-label mb-2">Simple &amp; Fast</div>
+            <h2 class="fw-black fs-1">How It Works</h2>
+        </div>
+        <div class="row g-4 text-center">
+            <div class="col-md-4">
+                <div class="step-circle bg-warning">🍽️</div>
+                <h5 class="fw-bold mb-2">1. Browse the Menu</h5>
+                <p class="text-muted small">Explore 18+ authentic German dishes across Soups, Mains, Desserts &amp; Drinks.</p>
+            </div>
+            <div class="col-md-4">
+                <div class="step-circle" style="background:#1a1a2e;">
+                    <span style="font-size:1.5rem;">🛒</span>
+                </div>
+                <h5 class="fw-bold mb-2">2. Add to Cart</h5>
+                <p class="text-muted small">Tap the cart button on any dish. Adjust quantities with the +/− stepper right on the card.</p>
+            </div>
+            <div class="col-md-4">
+                <div class="step-circle bg-success">
+                    <span style="font-size:1.5rem;">✅</span>
+                </div>
+                <h5 class="fw-bold mb-2">3. Place Your Order</h5>
+                <p class="text-muted small">Review your cart and place the order. We'll deliver fresh to your door in under 35 minutes.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     TODAY'S DEALS
+═══════════════════════════════════════════════════════════════ -->
+<section class="py-5 bg-white">
+    <div class="container">
+        <div class="d-flex align-items-end justify-content-between mb-4">
+            <div>
+                <div class="section-label mb-1">Limited Time</div>
+                <h2 class="fw-black fs-1 mb-0">🔥 Hot Deals</h2>
+            </div>
+            <a href="/menu" class="btn btn-outline-warning fw-semibold rounded-pill px-4">
+                View All <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+        </div>
+
+        @if (_isLoadingDeals)
+        {
+            <LoadingSpinner Message="Loading deals..." />
+        }
+        else if (_dealsError is not null)
+        {
+            <ErrorMessage Message="@_dealsError" OnRetry="LoadDealsAsync" />
+        }
+        else if (!_deals.Any())
+        {
+            <div class="alert alert-info"><i class="bi bi-info-circle me-2"></i>No active deals right now. Check back soon!</div>
+        }
+        else
+        {
+            <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+                @foreach (var deal in _deals)
+                {
+                    <div class="col">
+                        <DealCard Deal="deal" />
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     CHEF'S PICKS — featured dishes with qty steppers
+═══════════════════════════════════════════════════════════════ -->
+<section class="py-5" style="background:#f9f6f0;">
+    <div class="container">
+        <div class="d-flex align-items-end justify-content-between mb-4">
+            <div>
+                <div class="section-label mb-1">Most Loved</div>
+                <h2 class="fw-black fs-1 mb-0">⭐ Chef's Picks</h2>
+            </div>
+            <a href="/menu" class="btn btn-dark fw-semibold rounded-pill px-4">
+                Full Menu <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+        </div>
+
+        @if (_isLoadingFeatured)
+        {
+            <LoadingSpinner Message="Loading featured dishes..." />
+        }
+        else if (_featuredError is not null)
+        {
+            <ErrorMessage Message="@_featuredError" OnRetry="LoadFeaturedAsync" />
+        }
+        else if (!_featuredDishes.Any())
+        {
+            <div class="alert alert-secondary">No featured dishes available right now.</div>
+        }
+        else
+        {
+            <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4">
+                @foreach (var dish in _featuredDishes)
+                {
+                    <div class="col">
+                        <div class="dish-feature-card card h-100"
+                             style="border-radius:20px;border:none;overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,.1);transition:transform .2s,box-shadow .2s;">
+                            <!-- Image with overlay badge -->
+                            <div class="position-relative" style="height:200px;overflow:hidden;flex-shrink:0;">
+                                <img src="@dish.ImageUrl" alt="@dish.Name"
+                                     style="width:100%;height:100%;object-fit:cover;display:block;"
+                                     onerror="this.src='https://via.placeholder.com/400x200?text=🍽'" />
+                                <span class="position-absolute top-0 end-0 m-2 deal-ribbon">Chef's Pick</span>
+                            </div>
+                            <div class="card-body d-flex flex-column p-3">
+                                <h6 class="fw-bold mb-0 lh-sm">@dish.Name</h6>
+                                <small class="text-muted fst-italic mb-1">@dish.NameGerman</small>
+                                <!-- Star rating -->
+                                <div class="d-flex align-items-center gap-1 mb-3">
+                                    @for (int s = 1; s <= 5; s++)
+                                    {
+                                        <i class="bi bi-star-fill text-warning" style="font-size:.65rem;"></i>
+                                    }
+                                    <small class="text-muted" style="font-size:.7rem;">5.0</small>
+                                </div>
+                                <div class="mt-auto d-flex justify-content-between align-items-center">
+                                    <span class="fw-black fs-5" style="color:#1a1a2e;">€@dish.Price.ToString("F2")</span>
+                                    @{ var qty = CartService.Items.FirstOrDefault(i => i.DishId == dish.Id)?.Quantity ?? 0; }
+                                    @if (qty == 0)
+                                    {
+                                        <button class="btn btn-warning fw-bold rounded-pill px-3"
+                                                style="font-size:.85rem;"
+                                                @onclick="() => AddFeaturedToCart(dish)"
+                                                aria-label="Add @dish.Name to cart">
+                                            <i class="bi bi-plus-lg me-1"></i>Add
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <div class="qty-stepper">
+                                            <button @onclick="() => DecrementFeatured(dish)" aria-label="Remove one">
+                                                <i class="bi bi-dash"></i>
+                                            </button>
+                                            <span>@qty</span>
+                                            <button @onclick="() => AddFeaturedToCart(dish)" aria-label="Add one more">
+                                                <i class="bi bi-plus"></i>
+                                            </button>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     WHY US — 3 value props with icons
+═══════════════════════════════════════════════════════════════ -->
+<section class="py-5 bg-white">
+    <div class="container">
+        <div class="text-center mb-5">
+            <div class="section-label mb-2">Our Promise</div>
+            <h2 class="fw-black fs-1">Why German Food Cuisine?</h2>
+        </div>
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="rounded-4 p-4 h-100 text-center" style="background:#f9f6f0;">
+                    <div class="rounded-circle bg-warning d-inline-flex align-items-center justify-content-center mb-3"
+                         style="width:64px;height:64px;font-size:1.8rem;">🏆</div>
+                    <h5 class="fw-bold">Authentic Recipes</h5>
+                    <p class="text-muted small mb-0">Traditional German recipes passed down through generations — served with love and precision.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="rounded-4 p-4 h-100 text-center" style="background:#1a1a2e;">
+                    <div class="rounded-circle bg-warning d-inline-flex align-items-center justify-content-center mb-3"
+                         style="width:64px;height:64px;font-size:1.8rem;">📍</div>
+                    <h5 class="fw-bold text-white">Multiple Locations</h5>
+                    <p class="text-white-50 small mb-0">Find us in Berlin, Munich, Hamburg, and Frankfurt — or order online from anywhere.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="rounded-4 p-4 h-100 text-center" style="background:#f9f6f0;">
+                    <div class="rounded-circle bg-warning d-inline-flex align-items-center justify-content-center mb-3"
+                         style="width:64px;height:64px;font-size:1.8rem;">⭐</div>
+                    <h5 class="fw-bold">5-Star Experience</h5>
+                    <p class="text-muted small mb-0">Thousands of happy customers rate us top for food quality, freshness and fast delivery.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     CTA BANNER — bottom call to action
+═══════════════════════════════════════════════════════════════ -->
+<section class="cta-section py-5">
+    <div class="container text-center py-3">
+        <h2 class="fw-black display-5 text-dark mb-3">Hungry? Let's Go! 🍺</h2>
+        <p class="text-dark mb-4 fs-5" style="opacity:.8;">
+            Explore 18 authentic German dishes and get them delivered in under 35 minutes.
+        </p>
+        <a href="/menu" class="btn btn-dark btn-lg fw-bold rounded-pill px-5 shadow-lg">
+            <i class="bi bi-bag-fill me-2"></i>Order Now — It's Fast &amp; Free
+        </a>
+    </div>
+</section>
+
+@code {
+    private List<DealDto> _deals = new();
+    private List<DishDto> _featuredDishes = new();
+    private bool _isLoadingDeals = true;
+    private bool _isLoadingFeatured = true;
+    private string? _dealsError;
+    private string? _featuredError;
+
+    protected override void OnInitialized()
+    {
+        CartService.OnCartChanged += StateHasChanged;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            await Task.WhenAll(LoadDealsAsync(), LoadFeaturedAsync());
+    }
+
+    private async Task LoadDealsAsync()
+    {
+        _isLoadingDeals = true; _dealsError = null;
+        try { _deals = await DealClient.GetActiveDealsAsync(); }
+        catch (Exception ex) { _dealsError = $"Could not load deals: {ex.Message}"; }
+        finally { _isLoadingDeals = false; StateHasChanged(); }
+    }
+
+    private async Task LoadFeaturedAsync()
+    {
+        _isLoadingFeatured = true; _featuredError = null;
+        try { _featuredDishes = await DishClient.GetFeaturedAsync(); }
+        catch (Exception ex) { _featuredError = $"Could not load featured dishes: {ex.Message}"; }
+        finally { _isLoadingFeatured = false; StateHasChanged(); }
+    }
+
+    private async Task AddFeaturedToCart(DishDto dto)
+    {
+        var model = new Dish { Id = dto.Id, Name = dto.Name, ImageUrl = dto.ImageUrl, Price = dto.Price, PrepTimeMinutes = dto.PrepTimeMinutes };
+        await CartService.AddItemAsync(model);
+    }
+
+    private async Task DecrementFeatured(DishDto dto)
+    {
+        var qty = CartService.Items.FirstOrDefault(i => i.DishId == dto.Id)?.Quantity ?? 0;
+        if (qty <= 1) await CartService.RemoveItemAsync(dto.Id);
+        else await CartService.UpdateQuantityAsync(dto.Id, qty - 1);
+    }
+
+    public void Dispose()
+    {
+        CartService.OnCartChanged -= StateHasChanged;
+    }
+}

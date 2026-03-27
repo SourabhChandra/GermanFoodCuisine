@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>German Food Cuisine</title>
+    <base href="/" />
+    <!-- Bootstrap 5 CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <!-- App custom styles -->
+    <link rel="stylesheet" href="css/app.css" />
+    <link rel="icon" type="image/png" href="favicon.png" />
+</head>
+
+<body>
+    <div id="app">
+        <div class="d-flex justify-content-center align-items-center vh-100 flex-column">
+            <div class="spinner-border text-warning mb-3" role="status" style="width:3rem;height:3rem;">
+                <span class="visually-hidden">Loading German Food Cuisine...</span>
+            </div>
+            <p class="text-muted fw-semibold">Loading German Food Cuisine...</p>
+        </div>
+    </div>
+
+    <div id="blazor-error-ui" class="alert alert-danger m-3" role="alert" style="display:none">
+        An unhandled error has occurred.
+        <a href="" class="alert-link">Reload</a>
+        <a class="dismiss float-end fw-bold">✕</a>
+    </div>
+    <!-- Bootstrap 5 Bundle JS (includes Popper) -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Helpers called by Blazor JS Interop.
+        // Bootstrap is guaranteed loaded before these are ever invoked
+        // (user must interact with the page first), but we guard anyway.
+        function _bs() { return window.bootstrap || {}; }
+
+        window.openOffcanvas = function (id) {
+            var tryOpen = function (attempts) {
+                var el = document.getElementById(id);
+                if (el && window.bootstrap) {
+                    bootstrap.Offcanvas.getOrCreateInstance(el).show();
+                } else if (attempts > 0) {
+                    setTimeout(function () { tryOpen(attempts - 1); }, 100);
+                }
+            };
+            tryOpen(10);
+        };
+        window.showBootstrapModal = function (id) {
+            var tryShow = function (attempts) {
+                var el = document.getElementById(id);
+                if (el && window.bootstrap) {
+                    bootstrap.Modal.getOrCreateInstance(el).show();
+                } else if (attempts > 0) {
+                    setTimeout(function () { tryShow(attempts - 1); }, 100);
+                }
+            };
+            tryShow(10);
+        };
+        window.hideBootstrapModal = function (id) {
+            var el = document.getElementById(id);
+            if (el && window.bootstrap) {
+                var m = bootstrap.Modal.getInstance(el);
+                if (m) m.hide();
+            }
+        };
+    </script>
+    <script src="_framework/blazor.webassembly.js"></script>
+</body>
+
+</html>

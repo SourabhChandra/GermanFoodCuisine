@@ -1,0 +1,86 @@
+@*
+ * NavMenu.razor
+ * Top navigation bar for the German Food Cuisine app.
+ * Contains brand logo, page links, and cart icon with item count badge.
+ * Collapses to a hamburger menu on mobile screens.
+ *@
+
+@inject CartService CartService
+@inject IJSRuntime JS
+@implements IDisposable
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top shadow-sm" aria-label="Main navigation">
+    <div class="container">
+        <!-- Brand / Logo -->
+        <a class="navbar-brand fw-bold" href="/">
+            <i class="bi bi-basket2-fill text-warning me-2"></i>
+            <span class="text-warning">German</span> Food Cuisine
+        </a>
+
+        <!-- Mobile hamburger toggle -->
+        <button class="navbar-toggler" type="button"
+                data-bs-toggle="collapse" data-bs-target="#navbarMain"
+                aria-controls="navbarMain" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="navbarMain">
+            <!-- Page links -->
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                <li class="nav-item">
+                    <NavLink class="nav-link" href="/" Match="NavLinkMatch.All">
+                        <i class="bi bi-house-door me-1"></i>Home
+                    </NavLink>
+                </li>
+                <li class="nav-item">
+                    <NavLink class="nav-link" href="/menu">
+                        <i class="bi bi-journal-text me-1"></i>Menu
+                    </NavLink>
+                </li>
+                <li class="nav-item">
+                    <NavLink class="nav-link" href="/find-store">
+                        <i class="bi bi-geo-alt me-1"></i>Find a Store
+                    </NavLink>
+                </li>
+                <li class="nav-item">
+                    <NavLink class="nav-link" href="/feedback">
+                        <i class="bi bi-chat-heart me-1"></i>Feedback
+                    </NavLink>
+                </li>
+            </ul>
+
+            <!-- Cart button -->
+            <button class="btn btn-outline-warning position-relative"
+                    type="button"
+                    aria-label="Open cart"
+                    @onclick="OpenCart">
+                <i class="bi bi-cart3"></i>
+                @if (CartService.TotalItemCount > 0)
+                {
+                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger"
+                          aria-label="@CartService.TotalItemCount items in cart">
+                        @CartService.TotalItemCount
+                    </span>
+                }
+            </button>
+        </div>
+    </div>
+</nav>
+
+@code {
+    /// <summary>Subscribes to cart changes so the badge count re-renders reactively.</summary>
+    protected override void OnInitialized()
+    {
+        CartService.OnCartChanged += StateHasChanged;
+    }
+
+    private async Task OpenCart()
+    {
+        await JS.InvokeVoidAsync("openOffcanvas", "cartDrawer");
+    }
+
+    public void Dispose()
+    {
+        CartService.OnCartChanged -= StateHasChanged;
+    }
+}
